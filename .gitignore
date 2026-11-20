@@ -1,0 +1,22 @@
+# Raw n8n exports contain your credential ids, base ids, URLs. NEVER commit them.
+workflows/raw/
+
+# Secrets of any kind
+.env
+.env.*
+*.pem
+*.key
+credentials*.json
+*credentials*.json.bak
+secrets*
+
+# n8n local data / exports
+.n8n/
+database.sqlite
+*.sqlite
+
+# Node / OS
+node_modules/
+.DS_Store
+Thumbs.db
+*.log

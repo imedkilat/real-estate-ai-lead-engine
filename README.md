@@ -1,0 +1,125 @@
+# AI Real Estate Lead-to-Close Engine (n8n)
+
+An end-to-end automation for real estate agencies: a lead emails in, an AI assistant qualifies them and books the viewing, the CRM fills itself, a post-viewing email captures their decision, and a holding-deposit link goes out when they say yes. Built in [n8n](https://n8n.io) with Gmail, Google Calendar, Airtable, OpenAI, Stripe and Slack.
+
+> **Portfolio / demo project.** Everything here is sandbox-friendly. Use Stripe **test mode** and test leads.
+
+## What it does
+
+```
+Lead emails the agency
+        │
+        ▼
+[Engine 2] AI replies by email, asks only for what's missing
+        │   (property, name, a specific viewing time; optional: phone, budget, timeline, financing)
+        ▼
+   Calendar check ── slot busy ──► asks for another time
+        │ free
+        ▼
+   Calendar invite + confirmation email + CRM record
+        │
+        ▼
+[Engine 3] Score (Hot / Warm / Cold), route to an available agent
+        │
+        ▼   ...viewing happens...
+[Engine 7] Agent marks viewing complete → lead gets 3 one-click buttons
+        │   Reserve / Still deciding / Not for me
+        ▼
+[Engine 5] "Reserve" → Stripe deposit link → payment → CRM + Slack update
+
+[Engine 8] Runs underneath it all: error alerts + a daily pipeline digest
+```
+
+| Workflow | Job |
+|---|---|
+| **RE Form Engine 1 – Lead Capture & Intake** | Optional intake paths (form / webhook / landing page). Disabled by default |
+| **RE Email Qualification Engine 2** | AI email conversation, calendar booking, confirmation, CRM write |
+| **RE Engine 3 – Lead Scoring & Routing** | Scores leads, routes to agents with capacity, creates follow-ups |
+| **RE Engine 4 – Appointment Booking** | Scheduling and calendar sync for leads that arrive without a time |
+| **RE Engine 5 – Payment Collection** | Stripe holding-deposit link, payment webhook, duplicate guard |
+| **RE Engine 6 – No-Show & Nurture** | Follow-up for no-shows and warm leads. Disabled by default |
+| **RE Engine 7 – Post-Viewing Feedback** | Three-button feedback email, routes to reserve / nurture / closed |
+| **RE Engine 8 – Ops & Monitoring** | Shared error handler (Slack) + 8am pipeline digest |
+
+## Requirements
+
+- An n8n instance (self-hosted or cloud), version 1.x or newer
+- Accounts you control, **each with your own credentials**:
+  - Gmail (OAuth2)
+  - Google Calendar (OAuth2), a calendar for viewings
+  - Airtable (Personal Access Token), see [`docs/airtable-schema.md`](docs/airtable-schema.md)
+  - OpenAI (API key). The qualification agent uses a small chat model
+  - Slack (for alerts)
+  - Stripe, **test mode** (secret key + one Price for the deposit)
+
+## Quick start
+
+1. **Clone** this repo.
+2. **Create the Airtable base** from [`docs/airtable-schema.md`](docs/airtable-schema.md).
+3. **Import the workflows.** In n8n: *Workflows → Import from file*, in this order so cross-links are easy to fix:
+   `Engine 8 → Engine 3 → Engine 5 → Engine 4 → Engine 7 → Engine 2` (then 1 and 6 if you want them).
+4. **Add your credentials.** Open each node with a red credential warning and pick yours. The full list is in [`docs/credentials-required.md`](docs/credentials-required.md).
+5. **Replace the placeholders** (search each workflow for `REPLACE_`):
+   | Placeholder | Where to get it |
+   |---|---|
+   | `REPLACE_WITH_AIRTABLE_BASE_ID` / `_TABLE_ID` | Airtable base and table you created |
+   | `REPLACE_WITH_CALENDAR_ID@group.calendar.google.com` | Google Calendar → Settings → *Integrate calendar* |
+   | `REPLACE_WITH_SLACK_CHANNEL_ID` | Slack channel → *View details* |
+   | `REPLACE_WITH_STRIPE_PRICE_ID` | Your Stripe **test** Price (the deposit amount) |
+   | `https://YOUR-N8N-HOST` | Your n8n public URL (used in the feedback-email buttons) |
+   | `REPLACE_WITH_WORKFLOW_ID` | The *Execute Workflow* nodes: re-select the target workflow |
+   | `REPLACE_WITH_ERROR_WORKFLOW_ID` | Workflow *Settings → Error workflow* → pick Engine 8 |
+6. **Publish** Engines 8, 3, 5, 7 and 2 (Engine 2 polls Gmail every minute).
+7. **Test it.** Email the connected inbox from another address: *"Hi, I'd like to see the condo on Saturday at 2pm"*, and follow the AI's replies.
+
+## Try the full journey
+
+1. Email the agency inbox as a test lead → answer the AI's questions → get the calendar invite and confirmation.
+2. Open Airtable → the lead, the activity log and the appointment are there.
+3. Submit the **Mark Viewing Complete** form (Engine 7) with the lead's email.
+4. Tap **"I'd like to reserve this unit"** in the feedback email.
+5. Pay the Stripe link with a [test card](https://docs.stripe.com/testing) → lead flips to *Paid – Confirmed*, Slack pings.
+
+If you re-test with the same lead, reset **Payment Status** in Airtable first, or Engine 5's duplicate guard will (correctly) skip sending a second link.
+
+## Security: keeping YOUR credentials private
+
+This repo is built so nobody can leak credentials by accident, including you.
+
+- **No credentials ship in the workflow files.** n8n exports reference credentials by ID, and those exports also carry base IDs, channel IDs, price IDs, webhook URLs and e-mail addresses. [`scripts/sanitize.mjs`](scripts/sanitize.mjs) strips all of it.
+- **Raw exports are git-ignored** (`workflows/raw/`), so the un-cleaned files can't be committed.
+- **A leak scanner** ([`scripts/scan.mjs`](scripts/scan.mjs)) looks for API keys, tokens, IDs, URLs and personal e-mails. A **pre-commit hook** runs it so a dirty commit is blocked.
+- **Your credentials stay inside your own n8n.** They are stored encrypted in your instance and never leave it.
+
+If you publish your own fork or update the workflows:
+
+```bash
+mkdir -p workflows/raw          # first time only
+# export each workflow from n8n (⋯ menu → Download) into workflows/raw/
+npm run sanitize                # writes clean copies to workflows/
+npm run scan                    # must say "Scan clean"
+npm run hooks                   # one-time: enable the pre-commit scan
+```
+
+Safety rules:
+- Never paste keys into node fields. Use n8n credentials.
+- Use Stripe **test** keys for demos.
+- If a key ever reaches a public repo, **rotate it immediately** (deleting the commit is not enough).
+- Don't use real customer data in test leads.
+
+## Design decisions
+
+This started as a voice-call qualifier and was rebuilt several times: voice → website chat widget → SMS → WhatsApp → **email**. Each earlier option required infrastructure or approvals the client shouldn't have to manage (phone numbers, a new frontend, Meta business verification). Email works with the inbox the agency already has.
+
+Every outbound step is idempotent where it matters (payment links, follow-up tasks, feedback logging), and every workflow reports failures to one shared handler.
+
+## Known limitations
+
+- Engine 2 polls Gmail once a minute, not instant.
+- Test data and the sample agency name in the AI prompt (*Messiah Casa Realty*) should be replaced with your own.
+- Locations in the test leads were scoped to the Philippines (Asia/Manila time zone). Change the time zone in the AI prompt and workflow settings for your region.
+- Engines 1 and 6 are included but disabled by default.
+
+## License
+
+MIT, use it, learn from it, adapt it. No warranty; test thoroughly before using with real customers or real money.

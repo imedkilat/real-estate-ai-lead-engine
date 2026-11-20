@@ -1,0 +1,8 @@
+#!/bin/sh
+# Blocks a commit if the leak scanner finds anything. Enable once with:
+#   git config core.hooksPath .githooks
+node scripts/scan.mjs || {
+  echo ""
+  echo "Commit blocked: remove the sensitive values above first."
+  exit 1
+}
