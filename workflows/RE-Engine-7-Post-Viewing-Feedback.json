@@ -1,0 +1,2318 @@
+{
+  "name": "RE Engine 7 - Post-Viewing Feedback Loop",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Mark Viewing Complete",
+        "formDescription": "Agent: submit this right after a property viewing to trigger the AI post-viewing feedback call.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Lead Email",
+              "fieldType": "email",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "buttonLabel": "Mark Complete"
+        }
+      },
+      "id": "89407f8c-bc6a-4ad1-a1c4-c8afa7902a4d",
+      "name": "Mark Viewing Complete Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        -16,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
+        },
+        "text": "=🏠 Viewing marked complete for *{{ $(\"Lookup Lead\").item.json.fields['Lead Name'] }}* - feedback email sent.",
+        "otherOptions": {}
+      },
+      "id": "a3d8bdbe-16ee-4ea8-9a97-f300c3723b59",
+      "name": "Alert: Feedback Email Sent",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        1360,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "path": "post-viewing-feedback-webhook",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "f487af0b-3ce0-44e1-bb43-c666617c6a54",
+      "name": "Post-Viewing Feedback Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "leadEmail",
+              "name": "leadEmail",
+              "type": "string",
+              "value": "={{ $json.query?.leadEmail ?? \"\" }}"
+            },
+            {
+              "id": "interestLevel",
+              "name": "interestLevel",
+              "type": "string",
+              "value": "={{ $json.query?.interestLevel ?? \"\" }}"
+            },
+            {
+              "id": "feedbackSummary",
+              "name": "feedbackSummary",
+              "type": "string",
+              "value": "={{ $json.query?.interestLevel ? \"Lead responded by email: \" + $json.query.interestLevel : \"\" }}"
+            },
+            {
+              "id": "concerns",
+              "name": "concerns",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "appointmentId",
+              "name": "appointmentId",
+              "type": "string",
+              "value": "={{ $json.query?.appointmentId ?? \"\" }}"
+            },
+            {
+              "id": "calendarEventId",
+              "name": "calendarEventId",
+              "type": "string",
+              "value": "={{ $json.query?.calendarEventId ?? \"\" }}"
+            },
+            {
+              "id": "callId",
+              "name": "callId",
+              "type": "string",
+              "value": "={{ $json.query?.leadEmail ? \"fb-\" + $json.query.leadEmail + \"-\" + ($json.query.appointmentId ?? \"\") + \"-\" + ($json.query.interestLevel ?? \"\") : \"\" }}"
+            },
+            {
+              "id": "callTimestamp",
+              "name": "callTimestamp",
+              "type": "string",
+              "value": "={{ $now.toISO() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c3230801-51f0-4c02-888a-f77b3493587c",
+      "name": "Extract Feedback",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $(\"Extract Feedback\").item.json.interestLevel }}",
+                    "operator": {
+                      "operation": "equals",
+                      "type": "string"
+                    },
+                    "rightValue": "Proceed"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              }
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $(\"Extract Feedback\").item.json.interestLevel }}",
+                    "operator": {
+                      "operation": "equals",
+                      "type": "string"
+                    },
+                    "rightValue": "Reconsidering"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              }
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $(\"Extract Feedback\").item.json.interestLevel }}",
+                    "operator": {
+                      "operation": "equals",
+                      "type": "string"
+                    },
+                    "rightValue": "NotInterested"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Manual Review"
+        }
+      },
+      "id": "e8c6380c-9a1d-40d5-b54e-d69f9ad603c9",
+      "name": "Route by Interest Level",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        3728,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "REPLACE_WITH_WORKFLOW_ID",
+          "cachedResultName": "RE Engine 5 - Payment Collection"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "leadEmail",
+              "id": "leadEmail",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "leadName",
+              "id": "leadName",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "propertyInterest",
+              "id": "propertyInterest",
+              "required": false,
+              "type": "string"
+            }
+          ],
+          "value": {
+            "leadEmail": "={{ $(\"Lookup Lead For Feedback\").item.json.fields['Email'] }}",
+            "leadName": "={{ $(\"Lookup Lead For Feedback\").item.json.fields['Lead Name'] }}",
+            "propertyInterest": "={{ $(\"Lookup Lead For Feedback\").item.json.fields['Property Interest'] }}"
+          }
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "c5a3a736-bf45-4aad-a998-b2faf73bd6d6",
+      "name": "Trigger Payment Collection",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        4208,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
+        },
+        "text": "=🎉 *{{ $(\"Lookup Lead For Feedback\").item.json.fields['Lead Name'] }}* is ready to reserve after their viewing! Payment link is being sent.",
+        "otherOptions": {}
+      },
+      "id": "49c59d5e-8b2b-4a3a-bb8f-629d98532f7e",
+      "name": "Alert: Ready to Reserve",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        4432,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
+        },
+        "text": "=🤔 *{{ $(\"Lookup Lead For Feedback\").item.json.fields['Lead Name'] }}* is still deciding after the viewing - moved back to nurture.",
+        "otherOptions": {}
+      },
+      "id": "1177735f-69e4-4be5-a200-9706a15476de",
+      "name": "Alert: Still Deciding",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        5664,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
+        },
+        "text": "=❌ *{{ $(\"Lookup Lead For Feedback\").item.json.fields['Lead Name'] }}* is not moving forward after the viewing.",
+        "otherOptions": {}
+      },
+      "id": "28b299c1-fc85-42d3-871b-7c466f7dee47",
+      "name": "Alert: Closed Lost",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        4240,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
+        },
+        "text": "=⚠️ Could not parse post-viewing feedback for *{{ $(\"Extract Feedback\").item.json.leadEmail }}* - please review manually.",
+        "otherOptions": {}
+      },
+      "id": "03f7e334-5d81-49e7-8af7-1a9e9fa7579c",
+      "name": "Alert: Feedback Needs Review",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        5104,
+        912
+      ]
+    },
+    {
+      "parameters": {
+        "content": "Setup:\n1. Share the \"Mark Viewing Complete\" form URL with agents so they can mark a viewing done right after it happens\n2. That sends the lead an email with 3 one-click buttons (Ready to reserve / Still deciding / Not interested)\n3. Each button hits this workflow's GET webhook: /webhook/post-viewing-feedback-webhook?interestLevel=...&leadEmail=...\n4. 'Ready to reserve' (Proceed) triggers RE Engine 5 (Payment Collection) and the deposit link is emailed\n5. No voice call / Vapi involved",
+        "height": 280,
+        "width": 668,
+        "color": 5
+      },
+      "id": "aeab6437-94b0-45b8-9412-ac74fc4efad8",
+      "name": "Sticky Note b680f09b",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -976,
+        -304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "filterByFormula": "={{ \"{Email} = '\" + $json[\"Lead Email\"] + \"'\" }}",
+        "returnAll": false,
+        "limit": 1,
+        "options": {}
+      },
+      "id": "cd511dd7-e586-463e-b4c4-6129245e451a",
+      "name": "Lookup Lead",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        208,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": true,
+              "display": true,
+              "displayName": "id",
+              "id": "id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Status",
+              "id": "Status",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Last Contacted",
+              "id": "Last Contacted",
+              "required": false,
+              "type": "dateTime"
+            }
+          ],
+          "value": {
+            "Last Contacted": "={{ $now.toISO() }}",
+            "Status": "Viewed - Awaiting Feedback",
+            "id": "={{ $(\"Lookup Lead\").item.json.id }}"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "b3a39ceb-1006-47df-83a5-983deb66bde8",
+      "name": "Mark Awaiting Feedback",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        432,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "filterByFormula": "={{ \"{Email} = '\" + $(\"Extract Feedback\").item.json.leadEmail + \"'\" }}",
+        "returnAll": false,
+        "limit": 1,
+        "options": {}
+      },
+      "id": "0f535646-44a7-4ae4-b20c-40fbf2a6bfa4",
+      "name": "Lookup Lead For Feedback",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": true,
+              "display": true,
+              "displayName": "id",
+              "id": "id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Status",
+              "id": "Status",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Last Contacted",
+              "id": "Last Contacted",
+              "required": false,
+              "type": "dateTime"
+            }
+          ],
+          "value": {
+            "Last Contacted": "={{ $now.toISO() }}",
+            "Status": "Ready to Reserve",
+            "id": "={{ $(\"Lookup Lead For Feedback\").item.json.id }}"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "6b014073-d415-4439-96dd-54cdb58137cf",
+      "name": "Mark Ready to Reserve",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        4032,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": true,
+              "display": true,
+              "displayName": "id",
+              "id": "id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Status",
+              "id": "Status",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Last Contacted",
+              "id": "Last Contacted",
+              "required": false,
+              "type": "dateTime"
+            }
+          ],
+          "value": {
+            "Last Contacted": "={{ $now.toISO() }}",
+            "Status": "Warm - Nurture",
+            "id": "={{ $(\"Lookup Lead For Feedback\").item.json.id }}"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "f45f8c44-a094-4fe2-b75e-8943ebed26fe",
+      "name": "Send Back to Nurture",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        4464,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": true,
+              "display": true,
+              "displayName": "id",
+              "id": "id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Status",
+              "id": "Status",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Last Contacted",
+              "id": "Last Contacted",
+              "required": false,
+              "type": "dateTime"
+            }
+          ],
+          "value": {
+            "Last Contacted": "={{ $now.toISO() }}",
+            "Status": "Closed - Lost",
+            "id": "={{ $(\"Lookup Lead For Feedback\").item.json.id }}"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "56685af6-5dec-4649-9185-208827959440",
+      "name": "Mark Closed Lost",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        4016,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": true,
+              "display": true,
+              "displayName": "id",
+              "id": "id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Status",
+              "id": "Status",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Last Contacted",
+              "id": "Last Contacted",
+              "required": false,
+              "type": "dateTime"
+            }
+          ],
+          "value": {
+            "Last Contacted": "={{ $now.toISO() }}",
+            "Status": "Needs Manual Review",
+            "id": "={{ $(\"Lookup Lead For Feedback\").item.json.id }}"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "e97b9fb5-1614-43c2-bac1-174176bd1a7f",
+      "name": "Mark Feedback Manual Review",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        4000,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "filterByFormula": "={{ \"{Status}='Confirmed'\" }}",
+        "options": {},
+        "sort": {
+          "property": [
+            {
+              "field": "Start Time",
+              "direction": "desc"
+            }
+          ]
+        }
+      },
+      "id": "1dbd472c-5a20-4576-b085-00b08a3828b5",
+      "name": "Find Recent Confirmed Appointment (For Call Metadata)",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        608,
+        224
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $(\"Extract Feedback\").item.json.appointmentId }}",
+              "operator": {
+                "operation": "notEmpty",
+                "type": "string"
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "e8b4252b-5d45-4093-ba4b-02f97076574d",
+      "name": "Has Appointment ID?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        720,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "id": "={{ $(\"Extract Feedback\").item.json.appointmentId }}",
+        "options": {}
+      },
+      "id": "c61f4696-ef52-498f-854c-f77c72647019",
+      "name": "Get Appointment By ID",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        976,
+        496
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $(\"Extract Feedback\").item.json.calendarEventId }}",
+              "operator": {
+                "operation": "notEmpty",
+                "type": "string"
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "b7378d03-bd2f-4287-abe0-0e810b5b9f0b",
+      "name": "Has Calendar Event ID?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        992,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "filterByFormula": "={{ \"{Calendar Event ID}='\" + $(\"Extract Feedback\").item.json.calendarEventId + \"'\" }}",
+        "returnAll": false,
+        "limit": 1,
+        "options": {}
+      },
+      "id": "733c062f-02b5-4211-b0b5-6bc3bb2bcbe8",
+      "name": "Find Appointment By Calendar Event ID",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1264,
+        688
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "filterByFormula": "={{ \"{Status}='Confirmed'\" }}",
+        "options": {},
+        "sort": {
+          "property": [
+            {
+              "field": "Start Time",
+              "direction": "desc"
+            }
+          ]
+        }
+      },
+      "id": "5c2f7cfb-7e51-4536-a5eb-5ba8070158c8",
+      "name": "Find Most Recent Confirmed Appointment (Fallback)",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1136,
+        864
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.id }}",
+              "operator": {
+                "operation": "notEmpty",
+                "type": "string"
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "8a014eac-6d0f-4b0b-ba2c-97e1c53dbf8f",
+      "name": "Appointment Resolved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1872,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": true,
+              "displayName": "id",
+              "id": "id",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Status",
+              "id": "Status",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Outcome",
+              "id": "Outcome",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Notes",
+              "id": "Notes",
+              "type": "string"
+            }
+          ],
+          "value": {
+            "Notes": "={{ $(\"Extract Feedback\").item.json.concerns || 'No specific concerns noted.' }}",
+            "Outcome": "={{ $(\"Extract Feedback\").item.json.interestLevel === 'Proceed' ? 'Proceeding to Reservation' : $(\"Extract Feedback\").item.json.interestLevel === 'Reconsidering' ? 'Still Deciding' : $(\"Extract Feedback\").item.json.interestLevel === 'NotInterested' ? 'Not Interested' : 'Needs Manual Review' }}",
+            "Status": "Completed",
+            "id": "={{ $json.id }}"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "160df7ec-48b3-4e54-81b8-56e596016beb",
+      "name": "Update Appointment (Post-Viewing)",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        2128,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $(\"Extract Feedback\").item.json.callId }}",
+              "operator": {
+                "operation": "notEmpty",
+                "type": "string"
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "b03a02e0-4238-4ecd-a9d5-a4fb1c1258d3",
+      "name": "Has Feedback Call ID?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2352,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "filterByFormula": "={{ \"{External Event ID}='\" + $(\"Extract Feedback\").item.json.callId + \"'\" }}",
+        "returnAll": false,
+        "limit": 1,
+        "options": {}
+      },
+      "id": "4afdff9e-51ed-44d3-b531-855428674e08",
+      "name": "Find Existing Feedback Activity (By Call ID)",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        2576,
+        544
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.id }}",
+              "operator": {
+                "operation": "notEmpty",
+                "type": "string"
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "86681776-7b32-47df-a093-bca4d20c87dc",
+      "name": "Feedback Activity Exists (By Call ID)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2800,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "filterByFormula": "={{ \"AND({Activity}='Post-viewing feedback', {Summary}='\" + ($(\"Extract Feedback\").item.json.feedbackSummary + ($(\"Extract Feedback\").item.json.concerns ? \" Concerns: \" + $(\"Extract Feedback\").item.json.concerns : \"\")) + \"')\" }}",
+        "options": {}
+      },
+      "id": "a28481d2-a827-4ab1-acbf-169984455103",
+      "name": "Find Existing Feedback Activity (By Content)",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        2624,
+        752
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.id }}",
+              "operator": {
+                "operation": "notEmpty",
+                "type": "string"
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "7c7ef391-e846-4ae9-84c1-3cbcf8477f1f",
+      "name": "Feedback Activity Exists (By Content)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3104,
+        752
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "schema": [
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Activity",
+              "id": "Activity",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Lead",
+              "id": "Lead",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Type",
+              "id": "Type",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Direction",
+              "id": "Direction",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Summary",
+              "id": "Summary",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Occurred At",
+              "id": "Occurred At",
+              "type": "dateTime"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Performed By",
+              "id": "Performed By",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "External Event ID",
+              "id": "External Event ID",
+              "type": "string"
+            }
+          ],
+          "value": {
+            "Activity": "Post-viewing feedback",
+            "Direction": "Inbound",
+            "External Event ID": "={{ $(\"Extract Feedback\").item.json.callId }}",
+            "Lead": "={{ [$(\"Lookup Lead For Feedback\").item.json.id] }}",
+            "Occurred At": "={{ $(\"Extract Feedback\").item.json.callTimestamp || $now.toISO() }}",
+            "Performed By": "Lead (email response)",
+            "Summary": "={{ $(\"Extract Feedback\").item.json.feedbackSummary + ($(\"Extract Feedback\").item.json.concerns ? \" Concerns: \" + $(\"Extract Feedback\").item.json.concerns : \"\") }}",
+            "Type": "Email"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "a2d502ff-bddf-427a-b5c2-2505f2b60655",
+      "name": "Create Post-Viewing Activity",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        3440,
+        752
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "filterByFormula": "={{ \"AND({Reason}='post-viewing concerns / still deciding', {Status}='Pending')\" }}",
+        "options": {}
+      },
+      "id": "74c5d39c-560d-4f69-b5dc-66c03d20a994",
+      "name": "Find Existing Reconsidering Follow-Up",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        4688,
+        656
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.id }}",
+              "operator": {
+                "operation": "notEmpty",
+                "type": "string"
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "259bfdec-107a-4bc5-a7f1-429dfb60816f",
+      "name": "Reconsidering Follow-Up Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        5104,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "schema": [
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Follow-Up",
+              "id": "Follow-Up",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Lead",
+              "id": "Lead",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Channel",
+              "id": "Channel",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Status",
+              "id": "Status",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Priority",
+              "id": "Priority",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Reason",
+              "id": "Reason",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Due At",
+              "id": "Due At",
+              "type": "dateTime"
+            }
+          ],
+          "value": {
+            "Channel": "Call",
+            "Due At": "={{ $now.plus(2, 'days').toISO() }}",
+            "Follow-Up": "=Still deciding after viewing - {{ $(\"Lookup Lead For Feedback\").item.json.fields['Lead Name'] }}",
+            "Lead": "={{ [$(\"Lookup Lead For Feedback\").item.json.id] }}",
+            "Priority": "Medium",
+            "Reason": "post-viewing concerns / still deciding",
+            "Status": "Pending"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "b4da3847-54e0-4c07-b552-89d6e1557644",
+      "name": "Create Reconsidering Follow-Up",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        5392,
+        816
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "filterByFormula": "={{ \"AND({Reason}='AI could not confidently interpret post-viewing feedback', {Status}='Pending')\" }}",
+        "options": {}
+      },
+      "id": "c9546ab8-b135-4569-a410-6e1e7c6545be",
+      "name": "Find Existing Manual Review Follow-Up",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        4208,
+        928
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.id }}",
+              "operator": {
+                "operation": "notEmpty",
+                "type": "string"
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "ba8ede4d-127f-46ce-b906-7be961fe34b4",
+      "name": "Manual Review Follow-Up Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4688,
+        928
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "schema": [
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Follow-Up",
+              "id": "Follow-Up",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Lead",
+              "id": "Lead",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Channel",
+              "id": "Channel",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Status",
+              "id": "Status",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Priority",
+              "id": "Priority",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Reason",
+              "id": "Reason",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Due At",
+              "id": "Due At",
+              "type": "dateTime"
+            }
+          ],
+          "value": {
+            "Channel": "Call",
+            "Due At": "={{ $now.plus(4, 'hours').toISO() }}",
+            "Follow-Up": "=Manual review needed - {{ $(\"Lookup Lead For Feedback\").item.json.fields['Lead Name'] }}",
+            "Lead": "={{ [$(\"Lookup Lead For Feedback\").item.json.id] }}",
+            "Priority": "High",
+            "Reason": "AI could not confidently interpret post-viewing feedback",
+            "Status": "Pending"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "fb208f32-17e3-4068-9bd3-3123aced6204",
+      "name": "Create Manual Review Follow-Up",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        4880,
+        1088
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ ($json.fields.Lead || []).join(',') }}",
+              "operator": {
+                "operation": "contains",
+                "type": "string"
+              },
+              "rightValue": "={{ $(\"Lookup Lead\").item.json.id }}"
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "2b534913-0d89-45b7-9449-e8f540d7725b",
+      "name": "Filter By Lead (Call Metadata Appt)",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        768,
+        224
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {},
+      "id": "a134b492-b3af-4644-843c-24b0fcea9473",
+      "name": "Limit 1 (Call Metadata Appt)",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        928,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ ($json.fields.Lead || []).join(',') }}",
+              "operator": {
+                "operation": "contains",
+                "type": "string"
+              },
+              "rightValue": "={{ $(\"Lookup Lead For Feedback\").item.json.id }}"
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "c9d9354e-0e6a-4ebe-b7a1-69b31901ba71",
+      "name": "Filter By Lead (Appointment Fallback)",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        1360,
+        864
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {},
+      "id": "e1bb4568-d420-4b03-9750-5263ff791731",
+      "name": "Limit 1 (Appointment Fallback)",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1584,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ ($json.fields.Lead || []).join(',') }}",
+              "operator": {
+                "operation": "contains",
+                "type": "string"
+              },
+              "rightValue": "={{ $(\"Lookup Lead For Feedback\").item.json.id }}"
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "5cb533eb-4089-4209-8047-3304ebf3118a",
+      "name": "Filter By Lead (Feedback Activity)",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        2848,
+        752
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ ($json.fields.Lead || []).join(',') }}",
+              "operator": {
+                "operation": "contains",
+                "type": "string"
+              },
+              "rightValue": "={{ $(\"Lookup Lead For Feedback\").item.json.id }}"
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "5e2295be-b57e-47de-bb8c-2a93726e08be",
+      "name": "Filter By Lead (Reconsidering FU)",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        4896,
+        656
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ ($json.fields.Lead || []).join(',') }}",
+              "operator": {
+                "operation": "contains",
+                "type": "string"
+              },
+              "rightValue": "={{ $(\"Lookup Lead For Feedback\").item.json.id }}"
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "d2685180-e642-4246-9018-ec82c818e877",
+      "name": "Filter By Lead (Manual Review FU)",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        4448,
+        928
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $(\"Lookup Lead\").item.json.fields['Email'] }}",
+        "subject": "=How was your viewing - {{ $(\"Lookup Lead\").item.json.fields['Property Interest'] }}?",
+        "message": "=<p>Hi {{ $(\"Lookup Lead\").item.json.fields['Lead Name'] }},</p><p>Thanks for viewing <strong>{{ $(\"Lookup Lead\").item.json.fields['Property Interest'] }}</strong>. How did it go? Just tap one:</p><p><a href=\"https://YOUR-N8N-HOST/webhook/post-viewing-feedback-webhook?interestLevel=Proceed&leadEmail={{ encodeURIComponent($(\"Lookup Lead\").item.json.fields['Email']) }}&appointmentId={{ encodeURIComponent($json.id ?? '') }}&calendarEventId={{ encodeURIComponent($json.fields?.['Calendar Event ID'] ?? '') }}\">✅ I'd like to reserve this unit</a></p><p><a href=\"https://YOUR-N8N-HOST/webhook/post-viewing-feedback-webhook?interestLevel=Reconsidering&leadEmail={{ encodeURIComponent($(\"Lookup Lead\").item.json.fields['Email']) }}&appointmentId={{ encodeURIComponent($json.id ?? '') }}&calendarEventId={{ encodeURIComponent($json.fields?.['Calendar Event ID'] ?? '') }}\">🤔 I'm still deciding</a></p><p><a href=\"https://YOUR-N8N-HOST/webhook/post-viewing-feedback-webhook?interestLevel=NotInterested&leadEmail={{ encodeURIComponent($(\"Lookup Lead\").item.json.fields['Email']) }}&appointmentId={{ encodeURIComponent($json.id ?? '') }}&calendarEventId={{ encodeURIComponent($json.fields?.['Calendar Event ID'] ?? '') }}\">❌ Not for me</a></p><p>If you reserve, we'll send a secure deposit link right away.</p>",
+        "options": {}
+      },
+      "id": "5e39f368-9cd2-469d-b1ac-db58283524d6",
+      "name": "Send Feedback Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1136,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Thank you</title></head><body style=\"font-family:sans-serif;text-align:center;padding:60px 20px\"><h2>Thank you!</h2><p>Your response has been recorded. We'll be in touch shortly.</p></body></html>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "id": "57bcc3f8-8583-46a5-86f3-43aee2000eda",
+      "name": "Respond Thank You",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        704
+      ]
+    }
+  ],
+  "connections": {
+    "Post-Viewing Feedback Webhook": {
+      "main": [
+        [
+          {
+            "node": "Extract Feedback",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Respond Thank You",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger Payment Collection": {
+      "main": [
+        [
+          {
+            "node": "Alert: Ready to Reserve",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Viewing Complete Form": {
+      "main": [
+        [
+          {
+            "node": "Lookup Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Lead": {
+      "main": [
+        [
+          {
+            "node": "Mark Awaiting Feedback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Feedback": {
+      "main": [
+        [
+          {
+            "node": "Lookup Lead For Feedback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Interest Level": {
+      "main": [
+        [
+          {
+            "node": "Mark Ready to Reserve",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Back to Nurture",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Closed Lost",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Feedback Manual Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Ready to Reserve": {
+      "main": [
+        [
+          {
+            "node": "Trigger Payment Collection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Closed Lost": {
+      "main": [
+        [
+          {
+            "node": "Alert: Closed Lost",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Awaiting Feedback": {
+      "main": [
+        [
+          {
+            "node": "Find Recent Confirmed Appointment (For Call Metadata)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Lead For Feedback": {
+      "main": [
+        [
+          {
+            "node": "Has Appointment ID?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Appointment ID?": {
+      "main": [
+        [
+          {
+            "node": "Get Appointment By ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Has Calendar Event ID?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Calendar Event ID?": {
+      "main": [
+        [
+          {
+            "node": "Find Appointment By Calendar Event ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Find Most Recent Confirmed Appointment (Fallback)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Appointment By ID": {
+      "main": [
+        [
+          {
+            "node": "Appointment Resolved?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Appointment Resolved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Appointment By Calendar Event ID": {
+      "main": [
+        [
+          {
+            "node": "Appointment Resolved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Appointment Resolved?": {
+      "main": [
+        [
+          {
+            "node": "Update Appointment (Post-Viewing)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Has Feedback Call ID?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Appointment (Post-Viewing)": {
+      "main": [
+        [
+          {
+            "node": "Has Feedback Call ID?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Feedback Call ID?": {
+      "main": [
+        [
+          {
+            "node": "Find Existing Feedback Activity (By Call ID)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Find Existing Feedback Activity (By Content)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Existing Feedback Activity (By Call ID)": {
+      "main": [
+        [
+          {
+            "node": "Feedback Activity Exists (By Call ID)?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Feedback Activity Exists (By Call ID)?": {
+      "main": [
+        [
+          {
+            "node": "Route by Interest Level",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Post-Viewing Activity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Feedback Activity Exists (By Content)?": {
+      "main": [
+        [
+          {
+            "node": "Route by Interest Level",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Post-Viewing Activity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Post-Viewing Activity": {
+      "main": [
+        [
+          {
+            "node": "Route by Interest Level",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Back to Nurture": {
+      "main": [
+        [
+          {
+            "node": "Find Existing Reconsidering Follow-Up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reconsidering Follow-Up Exists?": {
+      "main": [
+        [
+          {
+            "node": "Alert: Still Deciding",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Reconsidering Follow-Up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Reconsidering Follow-Up": {
+      "main": [
+        [
+          {
+            "node": "Alert: Still Deciding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Feedback Manual Review": {
+      "main": [
+        [
+          {
+            "node": "Find Existing Manual Review Follow-Up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Review Follow-Up Exists?": {
+      "main": [
+        [
+          {
+            "node": "Alert: Feedback Needs Review",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Manual Review Follow-Up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Manual Review Follow-Up": {
+      "main": [
+        [
+          {
+            "node": "Alert: Feedback Needs Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Recent Confirmed Appointment (For Call Metadata)": {
+      "main": [
+        [
+          {
+            "node": "Filter By Lead (Call Metadata Appt)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter By Lead (Call Metadata Appt)": {
+      "main": [
+        [
+          {
+            "node": "Limit 1 (Call Metadata Appt)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Most Recent Confirmed Appointment (Fallback)": {
+      "main": [
+        [
+          {
+            "node": "Filter By Lead (Appointment Fallback)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter By Lead (Appointment Fallback)": {
+      "main": [
+        [
+          {
+            "node": "Limit 1 (Appointment Fallback)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit 1 (Appointment Fallback)": {
+      "main": [
+        [
+          {
+            "node": "Appointment Resolved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Existing Feedback Activity (By Content)": {
+      "main": [
+        [
+          {
+            "node": "Filter By Lead (Feedback Activity)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter By Lead (Feedback Activity)": {
+      "main": [
+        [
+          {
+            "node": "Feedback Activity Exists (By Content)?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Existing Reconsidering Follow-Up": {
+      "main": [
+        [
+          {
+            "node": "Filter By Lead (Reconsidering FU)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter By Lead (Reconsidering FU)": {
+      "main": [
+        [
+          {
+            "node": "Reconsidering Follow-Up Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Existing Manual Review Follow-Up": {
+      "main": [
+        [
+          {
+            "node": "Filter By Lead (Manual Review FU)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter By Lead (Manual Review FU)": {
+      "main": [
+        [
+          {
+            "node": "Manual Review Follow-Up Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit 1 (Call Metadata Appt)": {
+      "main": [
+        [
+          {
+            "node": "Send Feedback Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Feedback Email": {
+      "main": [
+        [
+          {
+            "node": "Alert: Feedback Email Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  }
+}

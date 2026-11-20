@@ -1,0 +1,595 @@
+{
+  "name": "RE Engine 5 - Payment Collection",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "leadEmail"
+            },
+            {
+              "name": "leadName"
+            },
+            {
+              "name": "propertyInterest"
+            }
+          ]
+        }
+      },
+      "id": "50138c02-1a64-4bf8-89d2-72440146b66c",
+      "name": "Receive Booking Confirmed",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.stripe.com/v1/payment_links",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "stripeApi",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "line_items[0][price]",
+              "value": "={{ $(\"Deposit Config\").item.json.stripePriceId }}"
+            },
+            {
+              "name": "line_items[0][quantity]",
+              "value": "1"
+            },
+            {
+              "name": "metadata[leadEmail]",
+              "value": "={{ $(\"Receive Booking Confirmed\").item.json.leadEmail }}"
+            },
+            {
+              "name": "metadata[propertyInterest]",
+              "value": "={{ $(\"Receive Booking Confirmed\").item.json.propertyInterest }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6762df58-40c4-44c3-a8a1-95ba9d7a5108",
+      "name": "Create Stripe Payment Link",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        784,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "paymentUrl",
+              "name": "paymentUrl",
+              "type": "string",
+              "value": "={{ $json.url }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9942392e-07d6-4531-a44a-c5d00ce69cd7",
+      "name": "Extract Payment Link",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1008,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $(\"Receive Booking Confirmed\").item.json.leadEmail }}",
+        "subject": "=Secure Your Hold - {{ $(\"Receive Booking Confirmed\").item.json.propertyInterest }}",
+        "message": "=<p>Hi {{ $(\"Receive Booking Confirmed\").item.json.leadName }},</p><p>Thank you for viewing <strong>{{ $(\"Receive Booking Confirmed\").item.json.propertyInterest }}</strong>. To secure your hold on the unit, please complete your holding deposit here:</p><p><a href=\"{{ $json.paymentUrl }}\">{{ $json.paymentUrl }}</a></p><p>This holds the unit while we finalize the next steps.</p>",
+        "options": {}
+      },
+      "id": "299f62c8-21bd-4d28-a6ab-d30435365e7b",
+      "name": "Send Payment Link Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1232,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
+        },
+        "text": "=💳 Holding deposit link sent to *{{ $(\"Receive Booking Confirmed\").item.json.leadName }}* ({{ $(\"Receive Booking Confirmed\").item.json.propertyInterest }}).",
+        "otherOptions": {}
+      },
+      "id": "03e428f0-dc75-4149-be47-d0290595aef8",
+      "name": "Alert: Payment Link Sent",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        1680,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "events": [
+          "checkout.session.completed"
+        ]
+      },
+      "id": "4758acdb-69ea-4ede-a517-dd53d172d4f1",
+      "name": "Stripe Payment Webhook",
+      "type": "n8n-nodes-base.stripeTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "leadEmail",
+              "name": "leadEmail",
+              "type": "string",
+              "value": "={{ $json.data?.object?.metadata?.leadEmail ?? $json.data?.object?.customer_details?.email ?? \"\" }}"
+            },
+            {
+              "id": "propertyInterest",
+              "name": "propertyInterest",
+              "type": "string",
+              "value": "={{ $json.data?.object?.metadata?.propertyInterest ?? \"\" }}"
+            },
+            {
+              "id": "amountTotal",
+              "name": "amountTotal",
+              "type": "number",
+              "value": "={{ $json.data?.object?.amount_total ?? 0 }}"
+            },
+            {
+              "id": "currency",
+              "name": "currency",
+              "type": "string",
+              "value": "={{ $json.data?.object?.currency ?? \"php\" }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8c79f428-a490-452b-8195-83d62786bb3c",
+      "name": "Extract Payment Details",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
+        },
+        "text": "=💰 *Holding Deposit Received*\n*Lead:* {{ $(\"Extract Payment Details\").item.json.leadEmail }}\n*Amount:* {{ ($(\"Extract Payment Details\").item.json.amountTotal / 100).toFixed(2) }} {{ $(\"Extract Payment Details\").item.json.currency.toUpperCase() }}\n*Property:* {{ $(\"Extract Payment Details\").item.json.propertyInterest }}",
+        "otherOptions": {}
+      },
+      "id": "9e6bf025-f8e8-4b8c-993a-d161a9b30cb9",
+      "name": "Alert: Payment Received",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        672,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "content": "Setup needed:\n1. Stripe credential connected (secret key) - sandbox/test mode is fine for demos\n2. Set the Price ID in the \"Deposit Config\" node (one place). It must exist in that same Stripe account and mode\n3. Stripe Trigger auto-registers the webhook when this workflow is published\n4. Called from RE Engine 7 when a lead taps 'I'd like to reserve' after their viewing (Execute Sub-workflow)\n5. Guard: skips if lead is already Paid, or a link was sent in the last 10 minutes. Reset Payment Status in Airtable when re-testing",
+        "height": 280,
+        "width": 428,
+        "color": 5
+      },
+      "id": "b82dca45-ee5b-4d48-af5b-c372b0f5e324",
+      "name": "Sticky Note 03574068",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "Email"
+          ],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Email",
+              "id": "Email",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Payment Status",
+              "id": "Payment Status",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Last Contacted",
+              "id": "Last Contacted",
+              "required": false,
+              "type": "dateTime"
+            }
+          ],
+          "value": {
+            "Email": "={{ $(\"Receive Booking Confirmed\").item.json.leadEmail }}",
+            "Last Contacted": "={{ $now.toISO() }}",
+            "Payment Status": "Link Sent"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "ad07a508-b5f6-4261-84b2-2ad9bc918d4c",
+      "name": "Mark Payment Link Sent",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1456,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "Email"
+          ],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Email",
+              "id": "Email",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Payment Status",
+              "id": "Payment Status",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Status",
+              "id": "Status",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Last Contacted",
+              "id": "Last Contacted",
+              "required": false,
+              "type": "dateTime"
+            }
+          ],
+          "value": {
+            "Email": "={{ $json.leadEmail }}",
+            "Last Contacted": "={{ $now.toISO() }}",
+            "Payment Status": "Paid",
+            "Status": "Paid - Confirmed"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "2be68ee5-141f-4feb-8320-a7c58196964a",
+      "name": "Mark Lead as Paid",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "filterByFormula": "={{ \"{Email} = '\" + $(\"Receive Booking Confirmed\").item.json.leadEmail + \"'\" }}",
+        "returnAll": false,
+        "limit": 1,
+        "options": {}
+      },
+      "id": "d7c4b67c-f028-4ed4-8db2-37b41ee7f677",
+      "name": "Lookup Lead (Payment Status)",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        336,
+        0
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "already-requested-check",
+              "leftValue": "={{ (() => { const f = $json.fields ?? {}; if (f['Payment Status'] === 'Paid') return true; if (f['Payment Status'] === 'Link Sent' && f['Last Contacted']) return DateTime.fromISO(f['Last Contacted']) > $now.minus({ minutes: 10 }); return false; })() }}",
+              "operator": {
+                "operation": "true",
+                "type": "boolean"
+              },
+              "rightValue": true
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          }
+        },
+        "options": {}
+      },
+      "id": "d39a0fb1-6e5e-49dd-90b3-1a220b2bd54a",
+      "name": "Already Requested or Paid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        560,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "249e0910-b8a8-469c-a056-d51b96a72897",
+      "name": "Skip (Payment Already Requested)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        784,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "stripePriceId",
+              "name": "stripePriceId",
+              "type": "string",
+              "value": "REPLACE_WITH_STRIPE_PRICE_ID"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "0c95484c-d83d-4212-9166-e234df3a9aed",
+      "name": "Deposit Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        112,
+        0
+      ],
+      "notes": "Edit stripePriceId to change the deposit amount/currency. Must be a Price in the same Stripe account and mode as the credential."
+    }
+  ],
+  "connections": {
+    "Create Stripe Payment Link": {
+      "main": [
+        [
+          {
+            "node": "Extract Payment Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Payment Link": {
+      "main": [
+        [
+          {
+            "node": "Send Payment Link Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stripe Payment Webhook": {
+      "main": [
+        [
+          {
+            "node": "Extract Payment Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Payment Link Email": {
+      "main": [
+        [
+          {
+            "node": "Mark Payment Link Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Payment Link Sent": {
+      "main": [
+        [
+          {
+            "node": "Alert: Payment Link Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Payment Details": {
+      "main": [
+        [
+          {
+            "node": "Mark Lead as Paid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Lead as Paid": {
+      "main": [
+        [
+          {
+            "node": "Alert: Payment Received",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Lead (Payment Status)": {
+      "main": [
+        [
+          {
+            "node": "Already Requested or Paid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already Requested or Paid?": {
+      "main": [
+        [
+          {
+            "node": "Skip (Payment Already Requested)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Stripe Payment Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Receive Booking Confirmed": {
+      "main": [
+        [
+          {
+            "node": "Deposit Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deposit Config": {
+      "main": [
+        [
+          {
+            "node": "Lookup Lead (Payment Status)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  }
+}

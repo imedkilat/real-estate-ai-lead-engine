@@ -16,13 +16,15 @@ const PATTERNS = [
   ['GitHub token', /\bgh[pousr]_[A-Za-z0-9]{30,}/],
   ['Private key block', /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
   ['Bearer token', /Bearer\s+(?!REPLACE)[A-Za-z0-9._~+\/=-]{20,}/],
-  ['Airtable base id', /\bapp[A-Za-z0-9]{14}\b/],
+  ['Airtable base id', /\bapp(?!endAttribution\b)[A-Za-z0-9]{14}\b/],
   ['Airtable table id', /\btbl[A-Za-z0-9]{14}\b/],
   ['Slack channel id', /"(?:value|channelId)"\s*:\s*"C[A-Z0-9]{8,}"/],
   ['Stripe price id', /\bprice_[A-Za-z0-9]{10,}/],
   ['Railway / n8n cloud URL', /https?:\/\/[A-Za-z0-9.-]+\.(?:up\.railway\.app|app\.n8n\.cloud)/],
   ['Credential id block', /"credentials"\s*:\s*\{/],
   ['Real e-mail address', /\b[A-Za-z0-9._%+-]+@(?!example\.(?:com|org)\b)(?!group\.calendar)[A-Za-z0-9-]+\.[A-Za-z]{2,}\b/],
+  ['Personal Calendly link', /calendly\.com\/(?!YOUR-LINK)[A-Za-z0-9_\/-]+/],
+  ['Vapi assistant/phone id', /"(?:assistantId|phoneNumberId)"\s*:\s*"(?!REPLACE|=)[0-9a-fA-F-]{20,}"/],
   ['Hard-coded secret assignment', /(?:api[_-]?key|secret|password|token)["']?\s*[:=]\s*["'][A-Za-z0-9._\/+=-]{16,}["']/i],
 ];
 

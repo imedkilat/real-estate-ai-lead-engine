@@ -1,0 +1,901 @@
+{
+  "name": "RE Engine 6 - No-Show &amp; Nurture Follow-up",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "id": "f95c5fd6-3d1e-429e-8aa3-a6a3a0e8d76e",
+      "name": "Hourly No-Show Check",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.vapi.ai/call",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": {
+          "assistantId": "REPLACE_WITH_VAPI_ID",
+          "assistantOverrides": {
+            "variableValues": {
+              "leadName": "={{ $(\"Lookup Lead for No-Show\").item.json.fields['Lead Name'] }}",
+              "propertyInterest": "={{ $(\"Lookup Lead for No-Show\").item.json.fields['Property Interest'] }}",
+              "purpose": "reschedule_missed_viewing"
+            }
+          },
+          "customer": {
+            "name": "={{ $(\"Lookup Lead for No-Show\").item.json.fields['Lead Name'] }}",
+            "number": "={{ $(\"Lookup Lead for No-Show\").item.json.fields['Phone'] }}"
+          },
+          "metadata": {
+            "leadEmail": "={{ $(\"Lookup Lead for No-Show\").item.json.fields['Email'] }}",
+            "leadName": "={{ $(\"Lookup Lead for No-Show\").item.json.fields['Lead Name'] }}",
+            "purpose": "reschedule"
+          },
+          "phoneNumberId": "REPLACE_WITH_VAPI_ID"
+        },
+        "options": {}
+      },
+      "id": "d263ea19-4a76-49d3-9ff5-beb4e8492a22",
+      "name": "[FUTURE LIVE TELEPHONY] Vapi Reschedule Phone Call",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2320,
+        -128
+      ],
+      "disabled": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
+        },
+        "text": "=☎️ No-show detected for *{{ $(\"Lookup Lead for No-Show\").item.json.fields['Lead Name'] }}* ({{ $(\"Get Overdue Bookings\").item.json.fields['Property'] }}). AI reschedule call triggered.",
+        "otherOptions": {}
+      },
+      "id": "68af26ee-b07a-4599-b8d2-e94897cf61e8",
+      "name": "Alert: No-Show Detected",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        2080,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "89289f86-5fab-4948-958e-b354d0eaf0e9",
+      "name": "Loop No-Shows",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        448,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "c517c591-346f-4262-ba50-f04a733184d4",
+      "name": "Daily Warm Lead Nurture",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
+        },
+        "text": "🌱 Daily nurture sequence completed for today's Warm leads.",
+        "otherOptions": {}
+      },
+      "id": "e3e04ba5-11e0-48a2-a15c-ea9ed71cd47f",
+      "name": "Alert: Nurture Run Complete",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        672,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.fields['Email'] }}",
+        "subject": "=Still thinking about {{ $json.fields['Property Interest'] }}?",
+        "message": "=<p>Hi {{ $json.fields['Lead Name'] }},</p><p>Just checking in - are you still interested in <strong>{{ $json.fields['Property Interest'] }}</strong>? We would love to help you take the next step whenever you are ready.</p><p>Reply anytime or book a quick call with our team.</p>",
+        "options": {}
+      },
+      "id": "07e9328b-509b-452e-8b65-d3125537acf7",
+      "name": "Send Nurture Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "7c8a5bfd-84c6-48e1-a9de-5508cc72a7f0",
+      "name": "Loop Warm Leads",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        448,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "content": "Notes:\n1. No-show check runs hourly - looks for status = Booked with appointmentTime in the past\n2. Reschedule call reuses the Vapi setup from RE Engine 2 - point it at a reschedule-specific assistant if you want a different script\n3. Nurture email runs daily at 9am - sends a lightweight check-in to every lead still in Warm - Nurture status\n4. For production, consider throttling nurture frequency (e.g. only every 3 days) using lastContactedAt",
+        "height": 200,
+        "width": 300,
+        "color": 5
+      },
+      "id": "61f53113-1a5d-43a8-82e4-a9ddf26dd004",
+      "name": "Sticky Note 002e4a3c",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "filterByFormula": "AND({Status}='Confirmed', IS_BEFORE({End Time}, DATEADD(NOW(), -30, 'minutes')))",
+        "options": {}
+      },
+      "id": "a61f2add-fbb1-4c61-b94d-04ddd8de71e8",
+      "name": "Get Overdue Bookings",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": true,
+              "display": true,
+              "displayName": "id",
+              "id": "id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Status",
+              "id": "Status",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Last Contacted",
+              "id": "Last Contacted",
+              "required": false,
+              "type": "dateTime"
+            }
+          ],
+          "value": {
+            "Last Contacted": "={{ $now.toISO() }}",
+            "Status": "No-Show - Rescheduling",
+            "id": "={{ $(\"Get Overdue Bookings\").item.json.id }}"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "fa41c197-ea1b-4708-86f3-306b2e050eb6",
+      "name": "Mark No-Show",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1280,
+        448
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "filterByFormula": "{Status}='Warm - Nurture'",
+        "options": {}
+      },
+      "id": "47ecfbe6-73e9-48cf-a464-dafffc06f459",
+      "name": "Get Warm Leads",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": true,
+              "display": true,
+              "displayName": "id",
+              "id": "id",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Last Contacted",
+              "id": "Last Contacted",
+              "required": false,
+              "type": "dateTime"
+            }
+          ],
+          "value": {
+            "Last Contacted": "={{ $now.toISO() }}",
+            "id": "={{ $(\"Get Warm Leads\").item.json.id }}"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "8af72317-cf1a-4183-8bb9-c38d3a3523a6",
+      "name": "Update Last Contacted",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": true,
+              "displayName": "id",
+              "id": "id",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Status",
+              "id": "Status",
+              "type": "string"
+            }
+          ],
+          "value": {
+            "Status": "No Show",
+            "id": "={{ $json.id }}"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "3c62be63-cceb-451b-8e25-d0ffe092d632",
+      "name": "Mark Appointment No-Show",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        656,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "id": "={{ $(\"Mark Appointment No-Show\").item.json.fields.Lead[0] }}",
+        "options": {}
+      },
+      "id": "5beef298-ca1b-44b7-b785-11f300bf00ee",
+      "name": "Lookup Lead for No-Show",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": true,
+              "displayName": "id",
+              "id": "id",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Status",
+              "id": "Status",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Last Contacted",
+              "id": "Last Contacted",
+              "type": "dateTime"
+            }
+          ],
+          "value": {
+            "Last Contacted": "={{ $now.toISO() }}",
+            "Status": "No-Show - Rescheduling",
+            "id": "={{ $(\"Lookup Lead for No-Show\").item.json.id }}"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "26798c82-69a6-4973-9466-5f5abb08bcdc",
+      "name": "Mark Lead No-Show Status",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1104,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "schema": [
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Activity",
+              "id": "Activity",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Lead",
+              "id": "Lead",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Type",
+              "id": "Type",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Direction",
+              "id": "Direction",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Summary",
+              "id": "Summary",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Occurred At",
+              "id": "Occurred At",
+              "type": "dateTime"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Performed By",
+              "id": "Performed By",
+              "type": "string"
+            }
+          ],
+          "value": {
+            "Activity": "Viewing no-show detected",
+            "Direction": "Internal",
+            "Lead": "={{ [$(\"Lookup Lead for No-Show\").item.json.id] }}",
+            "Occurred At": "={{ $now.toISO() }}",
+            "Performed By": "Automation - RE Engine 6",
+            "Summary": "=No-show detected for {{ $(\"Lookup Lead for No-Show\").item.json.fields['Lead Name'] }} ({{ $(\"Get Overdue Bookings\").item.json.fields['Property'] }}). Reschedule call to be attempted.",
+            "Type": "Automation"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "bd4d308b-c915-4dbe-b457-6c6dd3e90509",
+      "name": "Create Activity: Viewing No-Show Detected",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1328,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "schema": [
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Follow-Up",
+              "id": "Follow-Up",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Lead",
+              "id": "Lead",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Channel",
+              "id": "Channel",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Status",
+              "id": "Status",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Priority",
+              "id": "Priority",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Reason",
+              "id": "Reason",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Due At",
+              "id": "Due At",
+              "type": "dateTime"
+            }
+          ],
+          "value": {
+            "Channel": "Call",
+            "Due At": "={{ $now.plus(2, 'hours').toISO() }}",
+            "Follow-Up": "=Reschedule missed viewing - {{ $(\"Lookup Lead for No-Show\").item.json.fields['Lead Name'] }}",
+            "Lead": "={{ [$(\"Lookup Lead for No-Show\").item.json.id] }}",
+            "Priority": "High",
+            "Reason": "reschedule missed property viewing",
+            "Status": "Pending"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "fbd5056d-9fa7-47d9-84f8-c60d667da57f",
+      "name": "Create Follow-Up: Reschedule Missed Viewing",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1552,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
+        },
+        "text": "=⚠️ No-show detected for *{{ $(\"Lookup Lead for No-Show\").item.json.fields['Lead Name'] }}* ({{ $(\"Get Overdue Bookings\").item.json.fields['Property'] }}). Appointment, Lead, Activity, and Follow-Up records were updated, but the AI reschedule call to Vapi FAILED — manual follow-up needed.\nError: {{ $json.error?.message || $json.error || 'Unknown Vapi error (see execution log)' }}",
+        "otherOptions": {}
+      },
+      "id": "2c709d22-6289-4815-9542-b9da9e13c09c",
+      "name": "Alert: No-Show Detected (Vapi Failed)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        2016,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
+        },
+        "text": "=⚠️ No-show detected for *{{ $(\"Lookup Lead for No-Show\").item.json.fields['Lead Name'] }}* ({{ $(\"Get Overdue Bookings\").item.json.fields['Property'] }}). Appointment, Lead, Activity, and Follow-Up records were updated — but automated reschedule calling is not yet configured (parked pending a live phone number). Please reach out manually or send a Web Call link.",
+        "otherOptions": {}
+      },
+      "id": "ccde1a11-c8dd-477b-ae1d-2bc74cd5b041",
+      "name": "Alert: No-Show — Manual Reschedule Needed",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        1792,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "PARKED FOR LATER - do not delete or re-enable until a real Twilio/outbound number exists in Vapi.\n\nWired with the same real credential + assistantId as WF2's qualification call (reuses 'Messiah Casa Realty Lead Qualifier'). No-show detection, Airtable state updates, Activity + Follow-Up creation all still run normally and are untouched - only the actual reschedule phone call is disabled.\n\nTo go live: fill in phoneNumberId, re-enable this node, reconnect 'Create Follow-Up: Reschedule Missed Viewing' -> this node -> 'Alert: No-Show Detected' / 'Alert: No-Show Detected (Vapi Failed)' (removing the current link to 'Alert: No-Show - Manual Reschedule Needed').",
+        "height": 356,
+        "width": 320,
+        "color": 3
+      },
+      "id": "f9dc075d-6a3d-43bf-9f9a-27e2343622ef",
+      "name": "Sticky Note - Future Telephony",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2176,
+        -544
+      ]
+    }
+  ],
+  "connections": {
+    "Alert: No-Show Detected": {
+      "main": [
+        [
+          {
+            "node": "Loop No-Shows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Warm Leads": {
+      "main": [
+        [
+          {
+            "node": "Alert: Nurture Run Complete",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Nurture Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hourly No-Show Check": {
+      "main": [
+        [
+          {
+            "node": "Get Overdue Bookings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Overdue Bookings": {
+      "main": [
+        [
+          {
+            "node": "Loop No-Shows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Warm Lead Nurture": {
+      "main": [
+        [
+          {
+            "node": "Get Warm Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Warm Leads": {
+      "main": [
+        [
+          {
+            "node": "Loop Warm Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Nurture Email": {
+      "main": [
+        [
+          {
+            "node": "Update Last Contacted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Last Contacted": {
+      "main": [
+        [
+          {
+            "node": "Loop Warm Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop No-Shows": {
+      "main": [
+        null,
+        [
+          {
+            "node": "Mark Appointment No-Show",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Appointment No-Show": {
+      "main": [
+        [
+          {
+            "node": "Lookup Lead for No-Show",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Lead for No-Show": {
+      "main": [
+        [
+          {
+            "node": "Mark Lead No-Show Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Activity: Viewing No-Show Detected": {
+      "main": [
+        [
+          {
+            "node": "Create Follow-Up: Reschedule Missed Viewing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Lead No-Show Status": {
+      "main": [
+        [
+          {
+            "node": "Create Activity: Viewing No-Show Detected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert: No-Show Detected (Vapi Failed)": {
+      "main": [
+        [
+          {
+            "node": "Loop No-Shows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Follow-Up: Reschedule Missed Viewing": {
+      "main": [
+        [
+          {
+            "node": "Alert: No-Show — Manual Reschedule Needed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert: No-Show — Manual Reschedule Needed": {
+      "main": [
+        [
+          {
+            "node": "Loop No-Shows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timezone": "Asia/Manila",
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  }
+}

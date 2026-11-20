@@ -10,7 +10,7 @@ Clean, import-ready n8n workflow files go **here** (`workflows/*.json`). They ar
 4. Run `npm run scan`. It must say **Scan clean**.
 5. Commit only `workflows/*.json` and `docs/`.
 
-Suggested file names (they are kept as-is):
+Current files (names are kept as-is when you re-run the sanitizer on exports with the same name):
 
 ```
 RE-Engine-1-Lead-Capture-Intake.json

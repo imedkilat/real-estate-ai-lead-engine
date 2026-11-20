@@ -1,0 +1,2341 @@
+{
+  "name": "RE Engine 3 - Lead Scoring & Routing",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "23755650-4149-4841-91fb-8bdf6bb4f710",
+      "name": "Receive Qualification Result",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -5152,
+        -512
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $(\"AI Qualify Lead\").item.json.output?.score || '' }}",
+                    "operator": {
+                      "operation": "equals",
+                      "type": "string"
+                    },
+                    "rightValue": "Hot"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              }
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $(\"AI Qualify Lead\").item.json.output?.score || '' }}",
+                    "operator": {
+                      "operation": "equals",
+                      "type": "string"
+                    },
+                    "rightValue": "Warm"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              }
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $(\"AI Qualify Lead\").item.json.output?.score || '' }}",
+                    "operator": {
+                      "operation": "equals",
+                      "type": "string"
+                    },
+                    "rightValue": "Cold"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Manual Review"
+        }
+      },
+      "id": "452e0474-84c1-4a30-b2d0-ca6c99083c51",
+      "name": "Route by Score",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -3616,
+        -528
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
+        },
+        "text": "=🔥 *HOT LEAD - Action Needed*\\n*Name:* {{ $(\"Receive Qualification Result\").item.json.leadName }}\\n*Phone:* {{ $(\"Receive Qualification Result\").item.json.phone }}\\n*Property:* {{ $(\"Receive Qualification Result\").item.json.propertyInterest }}\\n*Budget:* {{ $(\"Receive Qualification Result\").item.json.budget }}\\n*Timeline:* {{ $(\"Receive Qualification Result\").item.json.timeline }}\\n*Financing:* {{ $(\"Receive Qualification Result\").item.json.financing }}\\n*Summary:* {{ $(\"AI Qualify Lead\").item.json.output?.summary }}\\nBook a viewing ASAP.",
+        "otherOptions": {}
+      },
+      "id": "4e08e46c-d3d1-4ba3-b40a-6ba300e8c74c",
+      "name": "Alert: Hot Lead",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        -1168
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
+        },
+        "text": "=🌤️ *Warm Lead Captured*  👤 \n*Name:* {{ $(\"Receive Qualification Result\").item.json.leadName }} \n*Property:* {{ $(\"Receive Qualification Result\").item.json.propertyInterest }}\n*Summary:* {{ $(\"AI Qualify Lead\").item.json.output?.summary }}\n*Added to nurture sequence.*\n",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "8d3d9c91-df5b-45b8-af56-c0e9e7d505b5",
+      "name": "Alert: Warm Lead",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        -2112,
+        -608
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
+        },
+        "text": "=❄️ *Cold Lead*\n*Name:* {{ $(\"Receive Qualification Result\").item.json.leadName }}\n*Low priority - logged for future follow-up.*",
+        "otherOptions": {}
+      },
+      "id": "c05f6c04-2104-4ac1-be61-b06434dfaf56",
+      "name": "Alert: Cold Lead",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        -2992,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
+        },
+        "text": "=⚠️ *Needs Manual Review*\\n*Name:* {{ $(\"Receive Qualification Result\").item.json.leadName }}\\nAI could not confidently score this lead - please review manually.\\n*Raw summary:* {{ $(\"AI Qualify Lead\").item.json.output?.summary }}",
+        "otherOptions": {}
+      },
+      "id": "33dd29ad-4b6a-4340-b377-a070856f759d",
+      "name": "Alert: Needs Manual Review",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        -2048,
+        -224
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "REPLACE_WITH_WORKFLOW_ID",
+          "cachedResultName": "RE Engine 4 - Appointment Booking"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "leadEmail",
+              "id": "leadEmail",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "leadName",
+              "id": "leadName",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "phone",
+              "id": "phone",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "propertyInterest",
+              "id": "propertyInterest",
+              "required": false,
+              "type": "string"
+            }
+          ],
+          "value": {
+            "leadEmail": "={{ $(\"Receive Qualification Result\").item.json.leadEmail }}",
+            "leadName": "={{ $(\"Receive Qualification Result\").item.json.leadName }}",
+            "phone": "={{ $(\"Receive Qualification Result\").item.json.phone }}",
+            "propertyInterest": "={{ $(\"Receive Qualification Result\").item.json.propertyInterest }}"
+          }
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "92a4f6e3-bccc-4538-944d-cf58717ebaec",
+      "name": "Trigger Appointment Booking",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -1136,
+        -992
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "Email"
+          ],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": true,
+              "display": true,
+              "displayName": "Email",
+              "id": "Email",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Status",
+              "id": "Status",
+              "required": false,
+              "type": "string"
+            }
+          ],
+          "value": {
+            "Email": "={{ $(\"Receive Qualification Result\").item.json.leadEmail }}",
+            "Last Contacted": "={{ $now.toISO() }}",
+            "Status": "Hot - Ready to Book"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "91fc5ccf-7ab1-4398-98c8-08969c6e7a90",
+      "name": "Set Status: Hot",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -3392,
+        -784
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "Email"
+          ],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": true,
+              "display": true,
+              "displayName": "Email",
+              "id": "Email",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Status",
+              "id": "Status",
+              "required": false,
+              "type": "string"
+            }
+          ],
+          "value": {
+            "Email": "={{ $(\"Receive Qualification Result\").item.json.leadEmail }}",
+            "Last Contacted": "={{ $now.toISO() }}",
+            "Status": "Warm - Nurture"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "c69e5e65-37dc-4ce3-b812-a941901dbaa3",
+      "name": "Set Status: Warm",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -3392,
+        -592
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "Email"
+          ],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": true,
+              "display": true,
+              "displayName": "Email",
+              "id": "Email",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Status",
+              "id": "Status",
+              "required": false,
+              "type": "string"
+            }
+          ],
+          "value": {
+            "Email": "={{ $(\"Receive Qualification Result\").item.json.leadEmail }}",
+            "Last Contacted": "={{ $now.toISO() }}",
+            "Status": "Cold - Low Priority"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "725eaedd-a233-4a16-b009-ed3aa88805bf",
+      "name": "Set Status: Cold",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -3392,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "Email"
+          ],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": true,
+              "display": true,
+              "displayName": "Email",
+              "id": "Email",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Status",
+              "id": "Status",
+              "required": false,
+              "type": "string"
+            }
+          ],
+          "value": {
+            "Email": "={{ $(\"Receive Qualification Result\").item.json.leadEmail }}",
+            "Last Contacted": "={{ $now.toISO() }}",
+            "Status": "Needs Manual Review"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "5e3d757c-0c5b-4334-a21e-43dd086d544e",
+      "name": "Set Status: Manual Review",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -3392,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "filterByFormula": "={{ \"{Email}='\" + $(\"Receive Qualification Result\").item.json.leadEmail + \"'\" }}",
+        "returnAll": false,
+        "limit": 1,
+        "options": {}
+      },
+      "id": "ca3078c4-4592-4c47-9e45-196ae14e6832",
+      "name": "Lookup Lead",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -4944,
+        -512
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "qualificationEventId",
+              "name": "qualificationEventId",
+              "type": "string",
+              "value": "={{ $(\"Lookup Lead\").item.json.id }}"
+            },
+            {
+              "id": "routingExternalEventId",
+              "name": "routingExternalEventId",
+              "type": "string",
+              "value": "={{ \"routing-\" + $(\"Lookup Lead\").item.json.id + \"-\" + [$(\"Receive Qualification Result\").item.json.propertyInterest, $(\"Receive Qualification Result\").item.json.budget, $(\"Receive Qualification Result\").item.json.timeline, $(\"Receive Qualification Result\").item.json.financing].join(\"|\").replace(/[^a-zA-Z0-9|]/g, \"\") }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b60ad266-a47b-44bf-ae66-3be71a9e663f",
+      "name": "Compute Routing Event ID",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -4336,
+        -512
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "filterByFormula": "={{ \"{External Event ID}='\" + $json.routingExternalEventId + \"'\" }}",
+        "returnAll": false,
+        "limit": 1,
+        "options": {}
+      },
+      "id": "ee916a29-3b36-4b26-a0f9-b95ea2e02818",
+      "name": "Find Existing Routing Activity",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -4112,
+        -512
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.id }}",
+              "operator": {
+                "operation": "notEmpty",
+                "type": "string"
+              },
+              "rightValue": "",
+              "id": "353b1262-b8b5-4f18-bb86-4663dd810f78"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a9ace8ca-264c-4c3e-81f8-c52b70b47617",
+      "name": "Routing Already Completed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -3888,
+        -512
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "filterByFormula": "={{ \"{Active}=1\" }}",
+        "options": {}
+      },
+      "id": "7095f5f9-405b-4e1b-836d-d976a6daa44d",
+      "name": "Find Active Agents",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -3168,
+        -992
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ (($json.fields || {}).Leads || []).length }}",
+              "operator": {
+                "operation": "lt",
+                "type": "number"
+              },
+              "rightValue": "={{ ($json.fields || {})['Lead Capacity'] ?? 999999 }}",
+              "id": "6065d09e-4b1c-4467-a2a1-7832ed99611e"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "28b9d7af-2d1e-423e-af76-5a106f9144dc",
+      "name": "Filter Agents With Capacity",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        -2944,
+        -992
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {},
+      "id": "18696cae-801a-4b03-8c64-e65ab080a5a6",
+      "name": "Limit 1 Eligible Agent",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -2720,
+        -992
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.id }}",
+              "operator": {
+                "operation": "notEmpty",
+                "type": "string"
+              },
+              "rightValue": "",
+              "id": "4d045271-d39c-4fcf-9bd7-0fedf9931f30"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f7d18224-42f6-4efd-ab6f-f99836f94101",
+      "name": "Agent Available?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -2496,
+        -992
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": true,
+              "displayName": "id",
+              "id": "id",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Agent",
+              "id": "Agent",
+              "type": "string"
+            }
+          ],
+          "value": {
+            "Agent": "={{ [$(\"Limit 1 Eligible Agent\").item.json.id] }}",
+            "id": "={{ $(\"Lookup Lead\").item.json.id }}"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "a92bbd93-447e-44a4-b1e9-6c4c1aef5b6d",
+      "name": "Assign Agent To Lead",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -2272,
+        -1104
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "filterByFormula": "={{ \"AND({Follow-Up}='Assign agent manually', {Status}='Pending')\" }}",
+        "options": {}
+      },
+      "id": "e9c2a430-4d2a-4a4d-8b23-537670a58090",
+      "name": "Find Existing No-Agent FollowUp",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -2272,
+        -912
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ (($json.fields || {}).Lead || []).join(',') }}",
+              "operator": {
+                "operation": "contains",
+                "type": "string"
+              },
+              "rightValue": "={{ $(\"Lookup Lead\").item.json.id }}"
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "752646e4-add6-486c-a593-6dada7cf10a4",
+      "name": "Filter By Lead (No-Agent)",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        -2048,
+        -912
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.id }}",
+              "operator": {
+                "operation": "notEmpty",
+                "type": "string"
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "8c6c88a3-ac06-4f7f-9ade-8678c6cfb7bc",
+      "name": "No-Agent FollowUp Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1824,
+        -912
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "schema": [
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Follow-Up",
+              "id": "Follow-Up",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Lead",
+              "id": "Lead",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Channel",
+              "id": "Channel",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Status",
+              "id": "Status",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Priority",
+              "id": "Priority",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Reason",
+              "id": "Reason",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Due At",
+              "id": "Due At",
+              "type": "dateTime"
+            }
+          ],
+          "value": {
+            "Channel": "Email",
+            "Due At": "={{ $now.plus(2,'hours').toISO() }}",
+            "Follow-Up": "Assign agent manually",
+            "Lead": "={{ [$(\"Lookup Lead\").item.json.id] }}",
+            "Priority": "High",
+            "Reason": "no eligible active Agent with available capacity",
+            "Status": "Pending"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "8cd20800-4b69-4582-87ff-29a2d3e7ebd7",
+      "name": "Create No-Agent FollowUp",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -1600,
+        -832
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "schema": [
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Activity",
+              "id": "Activity",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Lead",
+              "id": "Lead",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Type",
+              "id": "Type",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Summary",
+              "id": "Summary",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Performed By",
+              "id": "Performed By",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "External Event ID",
+              "id": "External Event ID",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Occurred At",
+              "id": "Occurred At",
+              "type": "dateTime"
+            }
+          ],
+          "value": {
+            "Activity": "Lead routed - Hot",
+            "External Event ID": "={{ $(\"Compute Routing Event ID\").item.json.routingExternalEventId }}",
+            "Lead": "={{ [$(\"Lookup Lead\").item.json.id] }}",
+            "Occurred At": "={{ $now.toISO() }}",
+            "Performed By": "RE Lead Engine",
+            "Summary": "={{ \"Classified Hot. \" + ($(\"Limit 1 Eligible Agent\").item.json.id ? (\"Assigned to \" + ($(\"Limit 1 Eligible Agent\").item.json.fields['Agent Name'] || $(\"Limit 1 Eligible Agent\").item.json.id) + \". \") : \"No eligible active agent with available capacity - manual assignment Follow-Up created. \") + \"Triggering appointment booking automation next.\" }}",
+            "Type": "Automation"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "1007ddd5-50d4-4453-90b4-cb747a178c2b",
+      "name": "Create Routing Activity (Hot)",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -1376,
+        -992
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "filterByFormula": "={{ \"AND({Follow-Up}='Booking automation failed - manual follow-up needed', {Status}='Pending')\" }}",
+        "options": {}
+      },
+      "id": "dee19dbc-53b1-47e4-8d11-4df71a9dc9bf",
+      "name": "Find Existing WF4-Failed FollowUp",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -864,
+        -944
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ (($json.fields || {}).Lead || []).join(',') }}",
+              "operator": {
+                "operation": "contains",
+                "type": "string"
+              },
+              "rightValue": "={{ $(\"Lookup Lead\").item.json.id }}"
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "17c3b994-4741-4058-be28-66b02069e25e",
+      "name": "Filter By Lead (WF4-Failed)",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        -656,
+        -944
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.id }}",
+              "operator": {
+                "operation": "notEmpty",
+                "type": "string"
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "9c25be52-0226-4c2b-9242-66ac35e9677f",
+      "name": "WF4-Failed FollowUp Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -432,
+        -944
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "schema": [
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Follow-Up",
+              "id": "Follow-Up",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Lead",
+              "id": "Lead",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Assigned Agent",
+              "id": "Assigned Agent",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Channel",
+              "id": "Channel",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Status",
+              "id": "Status",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Priority",
+              "id": "Priority",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Reason",
+              "id": "Reason",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Due At",
+              "id": "Due At",
+              "type": "dateTime"
+            }
+          ],
+          "value": {
+            "Assigned Agent": "={{ $(\"Limit 1 Eligible Agent\").item.json.id ? [$(\"Limit 1 Eligible Agent\").item.json.id] : [] }}",
+            "Channel": "Call",
+            "Due At": "={{ $now.plus(1,'hours').toISO() }}",
+            "Follow-Up": "Booking automation failed - manual follow-up needed",
+            "Lead": "={{ [$(\"Lookup Lead\").item.json.id] }}",
+            "Priority": "High",
+            "Reason": "appointment booking automation could not be triggered",
+            "Status": "Pending"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "a16827bc-fd36-4d55-b238-db5fb32eccfa",
+      "name": "Create WF4-Failed FollowUp",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -192,
+        -928
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "filterByFormula": "={{ \"AND({Follow-Up}='Nurture warm lead', {Status}='Pending')\" }}",
+        "options": {}
+      },
+      "id": "a7069789-5ae0-4ac3-8764-80c215a650ce",
+      "name": "Find Existing Nurture FollowUp",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -3184,
+        -592
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ (($json.fields || {}).Lead || []).join(',') }}",
+              "operator": {
+                "operation": "contains",
+                "type": "string"
+              },
+              "rightValue": "={{ $(\"Lookup Lead\").item.json.id }}"
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "af3ce55b-df13-436f-a95a-a72e47fc54cb",
+      "name": "Filter By Lead (Nurture)",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        -2976,
+        -592
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.id }}",
+              "operator": {
+                "operation": "notEmpty",
+                "type": "string"
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "a216cb68-fe59-4580-8026-85d4c368688a",
+      "name": "Nurture FollowUp Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -2752,
+        -592
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "schema": [
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Follow-Up",
+              "id": "Follow-Up",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Lead",
+              "id": "Lead",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Assigned Agent",
+              "id": "Assigned Agent",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Channel",
+              "id": "Channel",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Status",
+              "id": "Status",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Priority",
+              "id": "Priority",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Reason",
+              "id": "Reason",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Due At",
+              "id": "Due At",
+              "type": "dateTime"
+            }
+          ],
+          "value": {
+            "Assigned Agent": "={{ ($(\"Lookup Lead\").item.json.fields.Agent || []) }}",
+            "Channel": "Email",
+            "Due At": "={{ $now.plus(1,'days').toISO() }}",
+            "Follow-Up": "Nurture warm lead",
+            "Lead": "={{ [$(\"Lookup Lead\").item.json.id] }}",
+            "Priority": "Medium",
+            "Reason": "lead classified Warm and requires nurture",
+            "Status": "Pending"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "d55fd7ea-ee05-40f0-adc5-ec66b8c1a1f5",
+      "name": "Create Nurture FollowUp",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -2528,
+        -512
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "schema": [
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Activity",
+              "id": "Activity",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Lead",
+              "id": "Lead",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Type",
+              "id": "Type",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Summary",
+              "id": "Summary",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Performed By",
+              "id": "Performed By",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "External Event ID",
+              "id": "External Event ID",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Occurred At",
+              "id": "Occurred At",
+              "type": "dateTime"
+            }
+          ],
+          "value": {
+            "Activity": "Lead routed - Warm",
+            "External Event ID": "={{ $(\"Compute Routing Event ID\").item.json.routingExternalEventId }}",
+            "Lead": "={{ [$(\"Lookup Lead\").item.json.id] }}",
+            "Occurred At": "={{ $now.toISO() }}",
+            "Performed By": "RE Lead Engine",
+            "Summary": "Classified Warm. Added to nurture Follow-Up sequence.",
+            "Type": "Automation"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "ec52f149-ba12-4141-8b12-b05adeab76bc",
+      "name": "Create Routing Activity (Warm)",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -2320,
+        -608
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "schema": [
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Activity",
+              "id": "Activity",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Lead",
+              "id": "Lead",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Type",
+              "id": "Type",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Summary",
+              "id": "Summary",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Performed By",
+              "id": "Performed By",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "External Event ID",
+              "id": "External Event ID",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Occurred At",
+              "id": "Occurred At",
+              "type": "dateTime"
+            }
+          ],
+          "value": {
+            "Activity": "Lead routed - Cold",
+            "External Event ID": "={{ $(\"Compute Routing Event ID\").item.json.routingExternalEventId }}",
+            "Lead": "={{ [$(\"Lookup Lead\").item.json.id] }}",
+            "Occurred At": "={{ $now.toISO() }}",
+            "Performed By": "RE Lead Engine",
+            "Summary": "Classified Cold. Logged for future nurture; no immediate Follow-Up created.",
+            "Type": "Automation"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "8256749e-70ae-45ac-b08c-0438797998d9",
+      "name": "Create Routing Activity (Cold)",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -3168,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "filterByFormula": "={{ \"AND({Follow-Up}='Review lead qualification', {Status}='Pending')\" }}",
+        "options": {}
+      },
+      "id": "ee00a2b0-7b94-4026-b9f1-22a02f099f1d",
+      "name": "Find Existing Review FollowUp",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -3168,
+        -208
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ (($json.fields || {}).Lead || []).join(',') }}",
+              "operator": {
+                "operation": "contains",
+                "type": "string"
+              },
+              "rightValue": "={{ $(\"Lookup Lead\").item.json.id }}"
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "63153359-fbb4-4f63-834a-c5a8abee4bab",
+      "name": "Filter By Lead (Review)",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        -2944,
+        -208
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.id }}",
+              "operator": {
+                "operation": "notEmpty",
+                "type": "string"
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "e92c63cb-2ca4-4e0a-b03b-d55e0d013317",
+      "name": "Review FollowUp Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -2720,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "schema": [
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Follow-Up",
+              "id": "Follow-Up",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Lead",
+              "id": "Lead",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Channel",
+              "id": "Channel",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Status",
+              "id": "Status",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Priority",
+              "id": "Priority",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Reason",
+              "id": "Reason",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Due At",
+              "id": "Due At",
+              "type": "dateTime"
+            }
+          ],
+          "value": {
+            "Channel": "Email",
+            "Due At": "={{ $now.plus(4,'hours').toISO() }}",
+            "Follow-Up": "Review lead qualification",
+            "Lead": "={{ [$(\"Lookup Lead\").item.json.id] }}",
+            "Priority": "High",
+            "Reason": "AI qualification requires manual review",
+            "Status": "Pending"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "ed1ff1a0-b3b3-4f4d-89a0-7800f3d193a8",
+      "name": "Create Review FollowUp",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -2496,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "schema": [
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Activity",
+              "id": "Activity",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Lead",
+              "id": "Lead",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Type",
+              "id": "Type",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Summary",
+              "id": "Summary",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Performed By",
+              "id": "Performed By",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "External Event ID",
+              "id": "External Event ID",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Occurred At",
+              "id": "Occurred At",
+              "type": "dateTime"
+            }
+          ],
+          "value": {
+            "Activity": "Lead routed - Manual Review",
+            "External Event ID": "={{ $(\"Compute Routing Event ID\").item.json.routingExternalEventId }}",
+            "Lead": "={{ [$(\"Lookup Lead\").item.json.id] }}",
+            "Occurred At": "={{ $now.toISO() }}",
+            "Performed By": "RE Lead Engine",
+            "Summary": "Classification could not be confidently determined. Flagged for manual review.",
+            "Type": "Automation"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "549852af-8750-43b3-a228-8459a3713016",
+      "name": "Create Routing Activity (Manual Review)",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -2288,
+        -224
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Qualify this real estate lead using ONLY the data below.\n\nName: {{ $(\"Receive Qualification Result\").item.json.leadName || 'not provided' }}\nPhone: {{ $(\"Receive Qualification Result\").item.json.phone || 'not provided' }}\nProperty interest: {{ $(\"Receive Qualification Result\").item.json.propertyInterest || 'not provided' }}\nBudget: {{ $(\"Receive Qualification Result\").item.json.budget || 'not provided' }}\nTimeline to buy: {{ $(\"Receive Qualification Result\").item.json.timeline || 'not provided' }}\nFinancing: {{ $(\"Receive Qualification Result\").item.json.financing || 'not provided' }}\n\nNote: the intake form only requires name, email, phone and property interest. Budget, timeline and financing are optional; 'not provided' means the lead left that field blank.",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a real estate lead qualification analyst. Score each lead as exactly one of: Hot, Warm, Cold, Manual Review.\n\nThe intake form only requires name, email, phone and property interest. Budget, timeline and financing are OPTIONAL and may be 'not provided'. A blank optional field means the lead did not fill it in. It is NOT a negative signal by itself and NOT a reason for Manual Review. Also read the property interest text carefully: leads often write budget, timeline or financing details there (for example 'want to buy within 2 months, around $400k, pre-approved'). Use anything you find there as if it were in the field.\n\nHot: clear buying intent soon (about 3 months or less, or ASAP) AND at least one strong backing signal (a realistic stated budget, or financing secured such as pre-approved, mortgage approved or cash). Never score Hot when the timeline is unknown unless the property interest text clearly states urgency.\n\nWarm: genuine, specific interest (a specific property type, location, features, or a request to view) with some positive signals but gaps: timeline 3 to 6 months, financing in progress, vague budget, or optional fields left blank while the property interest is specific.\n\nCold: just browsing, timeline beyond 6 months, or optional fields left blank and the property interest is vague or generic (for example 'looking for a house').\nManual Review: ONLY when the data is contradictory, nonsensical, looks like spam or test junk, or cannot be assessed even after reading the property interest text.\n\nBe conservative: if unsure between two levels, pick the lower one. Write a 1 to 2 sentence summary a sales agent can read quickly. If budget, timeline or financing were not provided and you could not find them in the property interest text, end the summary with what to ask in the first contact (for example 'Ask about budget and timeline.'). Also give a short reasoning."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "3f93f178-76a1-470f-acb6-380b6bd570b4",
+      "name": "AI Qualify Lead",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        -4720,
+        -512
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "41763d68-57c2-438c-9c5b-b13244c3cff1",
+      "name": "Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -4784,
+        -288
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"score\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"Hot\",\n        \"Warm\",\n        \"Cold\",\n        \"Manual Review\"\n      ],\n      \"description\": \"Lead temperature\"\n    },\n    \"summary\": {\n      \"type\": \"string\",\n      \"description\": \"1-2 sentence summary for the sales agent\"\n    },\n    \"reasoning\": {\n      \"type\": \"string\",\n      \"description\": \"Short reasoning for the score\"\n    }\n  },\n  \"required\": [\n    \"score\",\n    \"summary\",\n    \"reasoning\"\n  ]\n}"
+      },
+      "id": "d51ba635-2222-4280-b52c-c5cea23e8fc3",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -4624,
+        -288
+      ]
+    }
+  ],
+  "connections": {
+    "Route by Score": {
+      "main": [
+        [
+          {
+            "node": "Set Status: Hot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Status: Warm",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Status: Cold",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Status: Manual Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Receive Qualification Result": {
+      "main": [
+        [
+          {
+            "node": "Lookup Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Lead": {
+      "main": [
+        [
+          {
+            "node": "AI Qualify Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Routing Event ID": {
+      "main": [
+        [
+          {
+            "node": "Find Existing Routing Activity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Existing Routing Activity": {
+      "main": [
+        [
+          {
+            "node": "Routing Already Completed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Routing Already Completed?": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Route by Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Status: Hot": {
+      "main": [
+        [
+          {
+            "node": "Find Active Agents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Active Agents": {
+      "main": [
+        [
+          {
+            "node": "Filter Agents With Capacity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Agents With Capacity": {
+      "main": [
+        [
+          {
+            "node": "Limit 1 Eligible Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit 1 Eligible Agent": {
+      "main": [
+        [
+          {
+            "node": "Agent Available?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent Available?": {
+      "main": [
+        [
+          {
+            "node": "Assign Agent To Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Find Existing No-Agent FollowUp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assign Agent To Lead": {
+      "main": [
+        [
+          {
+            "node": "Create Routing Activity (Hot)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Existing No-Agent FollowUp": {
+      "main": [
+        [
+          {
+            "node": "Filter By Lead (No-Agent)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter By Lead (No-Agent)": {
+      "main": [
+        [
+          {
+            "node": "No-Agent FollowUp Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No-Agent FollowUp Exists?": {
+      "main": [
+        [
+          {
+            "node": "Create Routing Activity (Hot)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create No-Agent FollowUp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create No-Agent FollowUp": {
+      "main": [
+        [
+          {
+            "node": "Create Routing Activity (Hot)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Routing Activity (Hot)": {
+      "main": [
+        [
+          {
+            "node": "Trigger Appointment Booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger Appointment Booking": {
+      "main": [
+        [
+          {
+            "node": "Alert: Hot Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Find Existing WF4-Failed FollowUp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Existing WF4-Failed FollowUp": {
+      "main": [
+        [
+          {
+            "node": "Filter By Lead (WF4-Failed)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter By Lead (WF4-Failed)": {
+      "main": [
+        [
+          {
+            "node": "WF4-Failed FollowUp Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WF4-Failed FollowUp Exists?": {
+      "main": [
+        [
+          {
+            "node": "Alert: Hot Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create WF4-Failed FollowUp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create WF4-Failed FollowUp": {
+      "main": [
+        [
+          {
+            "node": "Alert: Hot Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Status: Warm": {
+      "main": [
+        [
+          {
+            "node": "Find Existing Nurture FollowUp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Existing Nurture FollowUp": {
+      "main": [
+        [
+          {
+            "node": "Filter By Lead (Nurture)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter By Lead (Nurture)": {
+      "main": [
+        [
+          {
+            "node": "Nurture FollowUp Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nurture FollowUp Exists?": {
+      "main": [
+        [
+          {
+            "node": "Create Routing Activity (Warm)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Nurture FollowUp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Nurture FollowUp": {
+      "main": [
+        [
+          {
+            "node": "Create Routing Activity (Warm)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Routing Activity (Warm)": {
+      "main": [
+        [
+          {
+            "node": "Alert: Warm Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Status: Cold": {
+      "main": [
+        [
+          {
+            "node": "Create Routing Activity (Cold)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Routing Activity (Cold)": {
+      "main": [
+        [
+          {
+            "node": "Alert: Cold Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Status: Manual Review": {
+      "main": [
+        [
+          {
+            "node": "Find Existing Review FollowUp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Existing Review FollowUp": {
+      "main": [
+        [
+          {
+            "node": "Filter By Lead (Review)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter By Lead (Review)": {
+      "main": [
+        [
+          {
+            "node": "Review FollowUp Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review FollowUp Exists?": {
+      "main": [
+        [
+          {
+            "node": "Create Routing Activity (Manual Review)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Review FollowUp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Review FollowUp": {
+      "main": [
+        [
+          {
+            "node": "Create Routing Activity (Manual Review)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Routing Activity (Manual Review)": {
+      "main": [
+        [
+          {
+            "node": "Alert: Needs Manual Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Qualify Lead": {
+      "main": [
+        [
+          {
+            "node": "Compute Routing Event ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Qualify Lead",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Qualify Lead",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  }
+}

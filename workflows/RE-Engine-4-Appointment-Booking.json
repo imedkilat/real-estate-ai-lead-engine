@@ -1,0 +1,1711 @@
+{
+  "name": "RE Engine 4 - Appointment Booking",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "leadEmail"
+            },
+            {
+              "name": "leadName"
+            },
+            {
+              "name": "phone"
+            },
+            {
+              "name": "propertyInterest"
+            }
+          ]
+        }
+      },
+      "id": "08109725-4443-402a-b718-080821b43b8b",
+      "name": "Receive Hot Lead",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -224,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bookingLink",
+              "name": "bookingLink",
+              "type": "string",
+              "value": "https://calendly.com/YOUR-LINK"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "69ae2c21-dffe-422b-817b-93c9d68b996e",
+      "name": "Prepare Booking Info",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        656,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.leadEmail }}",
+        "subject": "=Book Your Viewing - {{ $json.propertyInterest }}",
+        "message": "=<p>Hi {{ $json.leadName }},</p><p>Thanks for your interest in <strong>{{ $json.propertyInterest }}</strong>! Please pick a convenient viewing time here:</p><p><a href=\"{{ $json.bookingLink }}\">{{ $json.bookingLink }}</a></p><p>Talk soon!</p>",
+        "options": {}
+      },
+      "id": "8bfe32d6-44d7-4984-a857-6c3adafbad77",
+      "name": "Send Booking Link Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        864,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
+        },
+        "text": "=📅 Booking link sent to *{{ $(\"Receive Hot Lead\").item.json.leadName }}* for {{ $(\"Receive Hot Lead\").item.json.propertyInterest }}.",
+        "otherOptions": {}
+      },
+      "id": "fdebf16e-203c-4e73-9db4-8469498086c8",
+      "name": "Alert: Booking Link Sent",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        1744,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "viewing-booking-confirmed",
+        "options": {
+          "responseData": "{\"received\":true}"
+        }
+      },
+      "id": "4990ad9b-0187-408f-8bee-4ff33b68ff02",
+      "name": "Viewing Booking Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "leadEmail",
+              "name": "leadEmail",
+              "type": "string",
+              "value": "={{ $json.payload?.email ?? $json.body?.payload?.attendees?.[0]?.email ?? $json.body?.payload?.email ?? $json.body?.email ?? \"\" }}"
+            },
+            {
+              "id": "leadName",
+              "name": "leadName",
+              "type": "string",
+              "value": "={{ $json.payload?.name ?? $json.body?.payload?.attendees?.[0]?.name ?? $json.body?.payload?.name ?? $json.body?.name ?? \"\" }}"
+            },
+            {
+              "id": "appointmentStart",
+              "name": "appointmentStart",
+              "type": "string",
+              "value": "={{ $json.payload?.scheduled_event?.start_time ?? $json.body?.payload?.startTime ?? $json.body?.payload?.event?.start_time ?? $json.body?.startTime ?? \"\" }}"
+            },
+            {
+              "id": "appointmentEnd",
+              "name": "appointmentEnd",
+              "type": "string",
+              "value": "={{ $json.payload?.scheduled_event?.end_time ?? $json.body?.payload?.endTime ?? $json.body?.payload?.event?.end_time ?? $json.body?.endTime ?? \"\" }}"
+            },
+            {
+              "id": "externalBookingId",
+              "name": "externalBookingId",
+              "type": "string",
+              "value": "={{ $json.payload?.uri ?? $json.body?.payload?.uid ?? $json.body?.payload?.bookingId ?? $json.body?.payload?.id ?? $json.body?.uid ?? $json.body?.bookingId ?? \"\" }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "02334066-c607-4304-91f6-7bd5733c5b52",
+      "name": "Extract Booking Details",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "REPLACE_WITH_CALENDAR_ID@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "Portfolio Appointment"
+        },
+        "start": "={{ $(\"Extract Booking Details\").item.json.appointmentStart }}",
+        "end": "={{ $(\"Extract Booking Details\").item.json.appointmentEnd }}",
+        "additionalFields": {
+          "attendees": [
+            "={{ $(\"Extract Booking Details\").item.json.leadEmail }}"
+          ],
+          "description": "=Viewing booked via AI Real Estate Lead Engine.\\nLead: {{ $(\"Extract Booking Details\").item.json.leadName }}\\nEmail: {{ $(\"Extract Booking Details\").item.json.leadEmail }}",
+          "summary": "=Property Viewing - {{ $(\"Extract Booking Details\").item.json.leadName }}"
+        }
+      },
+      "id": "3771fc1d-6d4f-4962-9619-2ee3b62f26b1",
+      "name": "Block Agent Calendar (By Booking ID)",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1536,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
+        },
+        "text": "=✅ *Viewing Booked*\\n*Lead:* {{ $(\"Extract Booking Details\").item.json.leadName }}\\n*Email:* {{ $(\"Extract Booking Details\").item.json.leadEmail }}\\n*When:* {{ $(\"Extract Booking Details\").item.json.appointmentStart }}",
+        "otherOptions": {}
+      },
+      "id": "fc00484c-1980-41b0-be2b-380d4968ca34",
+      "name": "Alert: Viewing Booked",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        3088,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "REPLACE_WITH_WORKFLOW_ID",
+          "cachedResultName": "RE Engine 5 - Payment Collection"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "leadEmail",
+              "id": "leadEmail",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "leadName",
+              "id": "leadName",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "propertyInterest",
+              "id": "propertyInterest",
+              "required": false,
+              "type": "string"
+            }
+          ],
+          "value": {
+            "leadEmail": "={{ $(\"Extract Booking Details\").item.json.leadEmail }}",
+            "leadName": "={{ $(\"Lookup Lead Record\").item.json.fields['Lead Name'] }}",
+            "propertyInterest": "={{ $(\"Lookup Lead Record\").item.json.fields['Property Interest'] }}"
+          }
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "a7c88f46-6a42-4824-808d-4bc774bfaf6d",
+      "name": "Trigger Payment Collection",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        3312,
+        240
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "Email"
+          ],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Email",
+              "id": "Email",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Status",
+              "id": "Status",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Last Contacted",
+              "id": "Last Contacted",
+              "required": false,
+              "type": "dateTime"
+            }
+          ],
+          "value": {
+            "Email": "={{ $(\"Receive Hot Lead\").item.json.leadEmail }}",
+            "Last Contacted": "={{ $now.toISO() }}",
+            "Status": "Booking Link Sent"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "609beef3-7fb1-4b8c-8a2a-bb3311a919f4",
+      "name": "Mark Booking Link Sent",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1088,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "filterByFormula": "={{ \"{Email} = '\" + $(\"Extract Booking Details\").item.json.leadEmail + \"'\" }}",
+        "returnAll": false,
+        "limit": 1,
+        "options": {}
+      },
+      "id": "cfc4f7d9-9aca-4890-9588-313749a5fd7f",
+      "name": "Lookup Lead Record",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        432,
+        224
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "Email"
+          ],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Email",
+              "id": "Email",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Status",
+              "id": "Status",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Appointment Time",
+              "id": "Appointment Time",
+              "required": false,
+              "type": "dateTime"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": false,
+              "display": true,
+              "displayName": "Last Contacted",
+              "id": "Last Contacted",
+              "required": false,
+              "type": "dateTime"
+            }
+          ],
+          "value": {
+            "Appointment Time": "={{ $(\"Extract Booking Details\").item.json.appointmentStart }}",
+            "Email": "={{ $(\"Extract Booking Details\").item.json.leadEmail }}",
+            "Last Contacted": "={{ $now.toISO() }}",
+            "Status": "Booked"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "14ddd5a6-5cc0-43b4-8dba-324b7f5b53ca",
+      "name": "Mark Lead as Booked",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        640,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "filterByFormula": "={{ \"{Email} = '\" + $(\"Receive Hot Lead\").item.json.leadEmail + \"'\" }}",
+        "returnAll": false,
+        "limit": 1,
+        "options": {}
+      },
+      "id": "8bf34432-0e93-44b3-8ae4-3fa07c5e0dc3",
+      "name": "Lookup Lead for Activity (Link Sent)",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1312,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "schema": [
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Activity",
+              "id": "Activity",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Lead",
+              "id": "Lead",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Type",
+              "id": "Type",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Direction",
+              "id": "Direction",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Summary",
+              "id": "Summary",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Occurred At",
+              "id": "Occurred At",
+              "type": "dateTime"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Performed By",
+              "id": "Performed By",
+              "type": "string"
+            }
+          ],
+          "value": {
+            "Activity": "Booking link sent",
+            "Direction": "Outbound",
+            "Lead": "={{ [$(\"Lookup Lead for Activity (Link Sent)\").item.json.id] }}",
+            "Occurred At": "={{ $now.toISO() }}",
+            "Performed By": "Automation - RE Engine 4",
+            "Summary": "=Booking link emailed to {{ $(\"Receive Hot Lead\").item.json.leadName }} for {{ $(\"Receive Hot Lead\").item.json.propertyInterest }}.",
+            "Type": "Automation"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "d64cd78c-a2f4-40ce-89dc-b67f3c48a7d6",
+      "name": "Create Activity: Booking Link Sent",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1536,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $(\"Extract Booking Details\").item.json.externalBookingId }}",
+              "operator": {
+                "operation": "notEmpty",
+                "type": "string"
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "ee7802fc-b2c2-43c4-9d7d-691225cb2106",
+      "name": "Has External Booking ID?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        864,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "External Booking ID"
+          ],
+          "schema": [
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Appointment",
+              "id": "Appointment",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Lead",
+              "id": "Lead",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Start Time",
+              "id": "Start Time",
+              "type": "dateTime"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "End Time",
+              "id": "End Time",
+              "type": "dateTime"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Status",
+              "id": "Status",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Property",
+              "id": "Property",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": true,
+              "displayName": "External Booking ID",
+              "id": "External Booking ID",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Calendar Event ID",
+              "id": "Calendar Event ID",
+              "type": "string"
+            }
+          ],
+          "value": {
+            "Appointment": "=Property Viewing - {{ $(\"Extract Booking Details\").item.json.leadName }}",
+            "Calendar Event ID": "={{ $json.id }}",
+            "End Time": "={{ $(\"Extract Booking Details\").item.json.appointmentEnd }}",
+            "External Booking ID": "={{ $(\"Extract Booking Details\").item.json.externalBookingId }}",
+            "Lead": "={{ [$(\"Lookup Lead Record\").item.json.id] }}",
+            "Property": "={{ $(\"Lookup Lead Record\").item.json.fields['Property Interest'] }}",
+            "Start Time": "={{ $(\"Extract Booking Details\").item.json.appointmentStart }}",
+            "Status": "Confirmed"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "8b211882-7caf-4bcb-a4b3-b799ca88f5b4",
+      "name": "Upsert Appointment (By Booking ID)",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        2112,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "schema": [
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Activity",
+              "id": "Activity",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Lead",
+              "id": "Lead",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Type",
+              "id": "Type",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Direction",
+              "id": "Direction",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Summary",
+              "id": "Summary",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Occurred At",
+              "id": "Occurred At",
+              "type": "dateTime"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Performed By",
+              "id": "Performed By",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "External Event ID",
+              "id": "External Event ID",
+              "type": "string"
+            }
+          ],
+          "value": {
+            "Activity": "Viewing booked",
+            "Direction": "Internal",
+            "External Event ID": "={{ $(\"Extract Booking Details\").item.json.externalBookingId }}",
+            "Lead": "={{ [$(\"Lookup Lead Record\").item.json.id] }}",
+            "Occurred At": "={{ $now.toISO() }}",
+            "Performed By": "Automation - RE Engine 4",
+            "Summary": "=Viewing booked for {{ $(\"Extract Booking Details\").item.json.leadName }} at {{ $(\"Extract Booking Details\").item.json.appointmentStart }}.",
+            "Type": "Automation"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "d4b116ca-8ba7-4925-a350-5f95dba3e654",
+      "name": "Create Activity: Viewing Booked",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        2864,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "filterByFormula": "={{ \"AND({Property}='\" + $(\"Lookup Lead Record\").item.json.fields['Property Interest'] + \"', IS_SAME({Start Time}, DATETIME_PARSE('\" + $(\"Extract Booking Details\").item.json.appointmentStart + \"'), 'minute'))\" }}",
+        "returnAll": false,
+        "limit": 1,
+        "options": {}
+      },
+      "id": "aeca63f4-09d3-427b-83fe-2b3aa10837b7",
+      "name": "Find Existing Appointment (Fallback)",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1312,
+        352
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.id }}",
+              "operator": {
+                "operation": "notEmpty",
+                "type": "string"
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "1d75b97a-853b-49fe-a1ef-a27c4b728c1d",
+      "name": "Appointment Found (Fallback)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1536,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "canBeUsedToMatch": true,
+              "defaultMatch": true,
+              "displayName": "id",
+              "id": "id",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Appointment",
+              "id": "Appointment",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Lead",
+              "id": "Lead",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Start Time",
+              "id": "Start Time",
+              "type": "dateTime"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "End Time",
+              "id": "End Time",
+              "type": "dateTime"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Status",
+              "id": "Status",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Property",
+              "id": "Property",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Calendar Event ID",
+              "id": "Calendar Event ID",
+              "type": "string"
+            }
+          ],
+          "value": {
+            "Appointment": "=Property Viewing - {{ $(\"Extract Booking Details\").item.json.leadName }}",
+            "Calendar Event ID": "={{ $json.id }}",
+            "End Time": "={{ $(\"Extract Booking Details\").item.json.appointmentEnd }}",
+            "Lead": "={{ [$(\"Lookup Lead Record\").item.json.id] }}",
+            "Property": "={{ $(\"Lookup Lead Record\").item.json.fields['Property Interest'] }}",
+            "Start Time": "={{ $(\"Extract Booking Details\").item.json.appointmentStart }}",
+            "Status": "Confirmed",
+            "id": "={{ $(\"Find Existing Appointment (Fallback)\").item.json.id }}"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "2e30344a-e7e9-4064-8937-adc6fa1d1709",
+      "name": "Update Appointment (Fallback)",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        2544,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "schema": [
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Appointment",
+              "id": "Appointment",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Lead",
+              "id": "Lead",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Start Time",
+              "id": "Start Time",
+              "type": "dateTime"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "End Time",
+              "id": "End Time",
+              "type": "dateTime"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Status",
+              "id": "Status",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Property",
+              "id": "Property",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Calendar Event ID",
+              "id": "Calendar Event ID",
+              "type": "string"
+            }
+          ],
+          "value": {
+            "Appointment": "=Property Viewing - {{ $(\"Extract Booking Details\").item.json.leadName }}",
+            "Calendar Event ID": "={{ $json.id }}",
+            "End Time": "={{ $(\"Extract Booking Details\").item.json.appointmentEnd }}",
+            "Lead": "={{ [$(\"Lookup Lead Record\").item.json.id] }}",
+            "Property": "={{ $(\"Lookup Lead Record\").item.json.fields['Property Interest'] }}",
+            "Start Time": "={{ $(\"Extract Booking Details\").item.json.appointmentStart }}",
+            "Status": "Confirmed"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "e2a54269-d858-4df3-8e35-e7fb98044b62",
+      "name": "Create Appointment (Fallback)",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        2544,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "filterByFormula": "={{ \"{External Booking ID}='\" + $(\"Extract Booking Details\").item.json.externalBookingId + \"'\" }}",
+        "returnAll": false,
+        "limit": 1,
+        "options": {}
+      },
+      "id": "342fff9d-5647-4396-987a-43f778dcb3ba",
+      "name": "Find Existing Appointment (By Booking ID)",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1088,
+        80
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.fields?.['Calendar Event ID'] }}",
+              "operator": {
+                "operation": "notEmpty",
+                "type": "string"
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "016afcbc-3a5b-4719-a626-6796579a6ca7",
+      "name": "Has Calendar Event ID? (By Booking ID)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1312,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "calendar": {
+          "__rl": true,
+          "value": "REPLACE_WITH_CALENDAR_ID@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "Portfolio Appointment"
+        },
+        "eventId": "={{ $json.fields?.['Calendar Event ID'] }}",
+        "updateFields": {
+          "attendeesUi": {
+            "values": {
+              "mode": "replace",
+              "attendees": [
+                "={{ $(\"Extract Booking Details\").item.json.leadEmail }}"
+              ]
+            }
+          },
+          "description": "=Viewing booked via AI Real Estate Lead Engine.\nLead: {{ $(\"Extract Booking Details\").item.json.leadName }}\nEmail: {{ $(\"Extract Booking Details\").item.json.leadEmail }}",
+          "end": "={{ $(\"Extract Booking Details\").item.json.appointmentEnd }}",
+          "start": "={{ $(\"Extract Booking Details\").item.json.appointmentStart }}",
+          "summary": "=Property Viewing - {{ $(\"Extract Booking Details\").item.json.leadName }}"
+        }
+      },
+      "id": "baa4559d-1ea0-4d0e-8ece-467da007a790",
+      "name": "Update Agent Calendar Event (By Booking ID)",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1536,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.fields?.['Calendar Event ID'] }}",
+              "operator": {
+                "operation": "notEmpty",
+                "type": "string"
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "253ab5ad-2cb9-4b88-a8d5-26575c6cc057",
+      "name": "Has Calendar Event ID? (Fallback)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1776,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "calendar": {
+          "__rl": true,
+          "value": "REPLACE_WITH_CALENDAR_ID@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "Portfolio Appointment"
+        },
+        "eventId": "={{ $json.fields?.['Calendar Event ID'] }}",
+        "updateFields": {
+          "attendeesUi": {
+            "values": {
+              "mode": "replace",
+              "attendees": [
+                "={{ $(\"Extract Booking Details\").item.json.leadEmail }}"
+              ]
+            }
+          },
+          "description": "=Viewing booked via AI Real Estate Lead Engine.\nLead: {{ $(\"Extract Booking Details\").item.json.leadName }}\nEmail: {{ $(\"Extract Booking Details\").item.json.leadEmail }}",
+          "end": "={{ $(\"Extract Booking Details\").item.json.appointmentEnd }}",
+          "start": "={{ $(\"Extract Booking Details\").item.json.appointmentStart }}",
+          "summary": "=Property Viewing - {{ $(\"Extract Booking Details\").item.json.leadName }}"
+        }
+      },
+      "id": "3a75e39c-0966-4211-bdca-7daf5ac81355",
+      "name": "Update Agent Calendar Event (Fallback)",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        2112,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "REPLACE_WITH_CALENDAR_ID@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "Portfolio Appointment"
+        },
+        "start": "={{ $(\"Extract Booking Details\").item.json.appointmentStart }}",
+        "end": "={{ $(\"Extract Booking Details\").item.json.appointmentEnd }}",
+        "additionalFields": {
+          "attendees": [
+            "={{ $(\"Extract Booking Details\").item.json.leadEmail }}"
+          ],
+          "description": "=Viewing booked via AI Real Estate Lead Engine.\nLead: {{ $(\"Extract Booking Details\").item.json.leadName }}\nEmail: {{ $(\"Extract Booking Details\").item.json.leadEmail }}",
+          "summary": "=Property Viewing - {{ $(\"Extract Booking Details\").item.json.leadName }}"
+        }
+      },
+      "id": "9da12c2b-6d87-4244-9b92-b149b317a10e",
+      "name": "Block Agent Calendar (Fallback)",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        2096,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $(\"Find Existing Appointment (Fallback)\").item.json.id }}",
+              "operator": {
+                "operation": "notEmpty",
+                "type": "string"
+              },
+              "rightValue": ""
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      },
+      "id": "894b0d2b-d880-4f6c-8cb1-092201985a2e",
+      "name": "Appointment Id Known? (Fallback)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2320,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "events": [
+          "invitee.created"
+        ]
+      },
+      "id": "054ecf87-2554-4179-8b8a-7f7e7e3c62f6",
+      "name": "Calendly Trigger",
+      "type": "n8n-nodes-base.calendlyTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "filterByFormula": "={{ \"{Email} = '\" + $(\"Receive Hot Lead\").item.json.leadEmail + \"'\" }}",
+        "returnAll": false,
+        "limit": 1,
+        "options": {}
+      },
+      "id": "370ae286-ae9f-404b-a49c-9762fe3500d1",
+      "name": "Lookup Lead (Already Scheduled?)",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -16,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "already-scheduled-check",
+              "leftValue": "={{ $json.fields?.['Appointment Time'] ? DateTime.fromISO($json.fields['Appointment Time']) > $now : false }}",
+              "operator": {
+                "operation": "true",
+                "type": "boolean"
+              },
+              "rightValue": true
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          }
+        },
+        "options": {}
+      },
+      "id": "86639d50-50f8-421b-a2b7-c45fb6c78851",
+      "name": "Already Scheduled?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        208,
+        -320
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "6e7a68b8-d51c-4fce-838b-c6e11304578a",
+      "name": "Skip Booking Link (Already Scheduled)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        432,
+        -416
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r1",
+              "name": "leadEmail",
+              "type": "string",
+              "value": "={{ $(\"Receive Hot Lead\").item.json.leadEmail }}"
+            },
+            {
+              "id": "r2",
+              "name": "leadName",
+              "type": "string",
+              "value": "={{ $(\"Receive Hot Lead\").item.json.leadName }}"
+            },
+            {
+              "id": "r3",
+              "name": "phone",
+              "type": "string",
+              "value": "={{ $(\"Receive Hot Lead\").item.json.phone }}"
+            },
+            {
+              "id": "r4",
+              "name": "propertyInterest",
+              "type": "string",
+              "value": "={{ $(\"Receive Hot Lead\").item.json.propertyInterest }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1a3cf219-c434-4824-a566-9d31b5c8a047",
+      "name": "Restore Lead Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        432,
+        -240
+      ]
+    }
+  ],
+  "connections": {
+    "Prepare Booking Info": {
+      "main": [
+        [
+          {
+            "node": "Send Booking Link Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Viewing Booking Webhook": {
+      "main": [
+        [
+          {
+            "node": "Extract Booking Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert: Viewing Booked": {
+      "main": [
+        [
+          {
+            "node": "Trigger Payment Collection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Booking Link Email": {
+      "main": [
+        [
+          {
+            "node": "Mark Booking Link Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Booking Details": {
+      "main": [
+        [
+          {
+            "node": "Lookup Lead Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Lead Record": {
+      "main": [
+        [
+          {
+            "node": "Mark Lead as Booked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Booking Link Sent": {
+      "main": [
+        [
+          {
+            "node": "Lookup Lead for Activity (Link Sent)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Lead for Activity (Link Sent)": {
+      "main": [
+        [
+          {
+            "node": "Create Activity: Booking Link Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Activity: Booking Link Sent": {
+      "main": [
+        [
+          {
+            "node": "Alert: Booking Link Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has External Booking ID?": {
+      "main": [
+        [
+          {
+            "node": "Find Existing Appointment (By Booking ID)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Find Existing Appointment (Fallback)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Appointment (By Booking ID)": {
+      "main": [
+        [
+          {
+            "node": "Create Activity: Viewing Booked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Activity: Viewing Booked": {
+      "main": [
+        [
+          {
+            "node": "Alert: Viewing Booked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Existing Appointment (Fallback)": {
+      "main": [
+        [
+          {
+            "node": "Appointment Found (Fallback)?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Appointment (Fallback)": {
+      "main": [
+        [
+          {
+            "node": "Create Activity: Viewing Booked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Appointment (Fallback)": {
+      "main": [
+        [
+          {
+            "node": "Create Activity: Viewing Booked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Lead as Booked": {
+      "main": [
+        [
+          {
+            "node": "Has External Booking ID?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Existing Appointment (By Booking ID)": {
+      "main": [
+        [
+          {
+            "node": "Has Calendar Event ID? (By Booking ID)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Calendar Event ID? (By Booking ID)": {
+      "main": [
+        [
+          {
+            "node": "Update Agent Calendar Event (By Booking ID)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Block Agent Calendar (By Booking ID)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Agent Calendar Event (By Booking ID)": {
+      "main": [
+        [
+          {
+            "node": "Upsert Appointment (By Booking ID)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Block Agent Calendar (By Booking ID)": {
+      "main": [
+        [
+          {
+            "node": "Upsert Appointment (By Booking ID)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Appointment Found (Fallback)?": {
+      "main": [
+        [
+          {
+            "node": "Has Calendar Event ID? (Fallback)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Block Agent Calendar (Fallback)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Calendar Event ID? (Fallback)": {
+      "main": [
+        [
+          {
+            "node": "Update Agent Calendar Event (Fallback)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Block Agent Calendar (Fallback)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Agent Calendar Event (Fallback)": {
+      "main": [
+        [
+          {
+            "node": "Update Appointment (Fallback)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Block Agent Calendar (Fallback)": {
+      "main": [
+        [
+          {
+            "node": "Appointment Id Known? (Fallback)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Appointment Id Known? (Fallback)": {
+      "main": [
+        [
+          {
+            "node": "Update Appointment (Fallback)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Appointment (Fallback)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendly Trigger": {
+      "main": [
+        []
+      ]
+    },
+    "Receive Hot Lead": {
+      "main": [
+        [
+          {
+            "node": "Lookup Lead (Already Scheduled?)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Lead (Already Scheduled?)": {
+      "main": [
+        [
+          {
+            "node": "Already Scheduled?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already Scheduled?": {
+      "main": [
+        [
+          {
+            "node": "Skip Booking Link (Already Scheduled)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Restore Lead Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore Lead Input": {
+      "main": [
+        [
+          {
+            "node": "Prepare Booking Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  }
+}

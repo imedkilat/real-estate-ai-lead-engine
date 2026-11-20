@@ -35,9 +35,9 @@ Lead emails the agency
 | **RE Form Engine 1 – Lead Capture & Intake** | Optional intake paths (form / webhook / landing page). Disabled by default |
 | **RE Email Qualification Engine 2** | AI email conversation, calendar booking, confirmation, CRM write |
 | **RE Engine 3 – Lead Scoring & Routing** | Scores leads, routes to agents with capacity, creates follow-ups |
-| **RE Engine 4 – Appointment Booking** | Scheduling and calendar sync for leads that arrive without a time |
+| **RE Engine 4 – Appointment Booking** | Booking-link email + Calendly/webhook booking, Google Calendar blocking and appointment records for leads that arrive without a time |
 | **RE Engine 5 – Payment Collection** | Stripe holding-deposit link, payment webhook, duplicate guard |
-| **RE Engine 6 – No-Show & Nurture** | Follow-up for no-shows and warm leads. Disabled by default |
+| **RE Engine 6 – No-Show & Nurture** | Detects no-shows and emails warm leads. Disabled by default. Contains one parked, optional Vapi phone-call node that is not needed |
 | **RE Engine 7 – Post-Viewing Feedback** | Three-button feedback email, routes to reserve / nurture / closed |
 | **RE Engine 8 – Ops & Monitoring** | Shared error handler (Slack) + 8am pipeline digest |
 
@@ -48,16 +48,19 @@ Lead emails the agency
   - Gmail (OAuth2)
   - Google Calendar (OAuth2), a calendar for viewings
   - Airtable (Personal Access Token), see [`docs/airtable-schema.md`](docs/airtable-schema.md)
-  - OpenAI (API key). The qualification agent uses a small chat model
+  - OpenAI (API key). The email qualification agent (Engine 2) uses a small chat model
+  - Google Gemini (API key). Engine 3 uses it for AI lead scoring
+  - Calendly (optional, Engine 4's booking-link path)
   - Slack (for alerts)
   - Stripe, **test mode** (secret key + one Price for the deposit)
+  - Vapi (**not needed**). Only a parked, disabled phone-call node in Engine 6 refers to it
 
 ## Quick start
 
 1. **Clone** this repo.
 2. **Create the Airtable base** from [`docs/airtable-schema.md`](docs/airtable-schema.md).
 3. **Import the workflows.** In n8n: *Workflows → Import from file*, in this order so cross-links are easy to fix:
-   `Engine 8 → Engine 3 → Engine 5 → Engine 4 → Engine 7 → Engine 2` (then 1 and 6 if you want them).
+   `Engine 8 → Engine 3 → Engine 5 → Engine 4 → Engine 7 → Engine 2` (then 1 and 6 if you want them). The files are in [`workflows/`](workflows/).
 4. **Add your credentials.** Open each node with a red credential warning and pick yours. The full list is in [`docs/credentials-required.md`](docs/credentials-required.md).
 5. **Replace the placeholders** (search each workflow for `REPLACE_`):
    | Placeholder | Where to get it |
@@ -68,6 +71,8 @@ Lead emails the agency
    | `REPLACE_WITH_STRIPE_PRICE_ID` | Your Stripe **test** Price (the deposit amount) |
    | `https://YOUR-N8N-HOST` | Your n8n public URL (used in the feedback-email buttons) |
    | `REPLACE_WITH_WORKFLOW_ID` | The *Execute Workflow* nodes: re-select the target workflow |
+   | `https://calendly.com/YOUR-LINK` | Your own Calendly booking link (Engine 4) |
+   | `REPLACE_WITH_VAPI_ID` | Only in Engine 6's parked phone-call node. Ignore unless you add Vapi |
    | `REPLACE_WITH_ERROR_WORKFLOW_ID` | Workflow *Settings → Error workflow* → pick Engine 8 |
 6. **Publish** Engines 8, 3, 5, 7 and 2 (Engine 2 polls Gmail every minute).
 7. **Test it.** Email the connected inbox from another address: *"Hi, I'd like to see the condo on Saturday at 2pm"*, and follow the AI's replies.
@@ -118,7 +123,8 @@ Every outbound step is idempotent where it matters (payment links, follow-up tas
 - Engine 2 polls Gmail once a minute, not instant.
 - Test data and the sample agency name in the AI prompt (*Messiah Casa Realty*) should be replaced with your own.
 - Locations in the test leads were scoped to the Philippines (Asia/Manila time zone). Change the time zone in the AI prompt and workflow settings for your region.
-- Engines 1 and 6 are included but disabled by default.
+- Engines 1 and 6 are included but disabled by default. Engine 6 also still contains a parked Vapi phone-call step from the earlier voice version; leave it disabled.
+- Imported workflows arrive **inactive**. Publish them yourself once credentials and placeholders are set.
 
 ## License
 

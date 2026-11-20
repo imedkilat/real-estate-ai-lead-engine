@@ -43,7 +43,7 @@ const REPLACEMENTS = [
   [/\b(pat|key)[A-Za-z0-9]{10,}\.[A-Za-z0-9]{20,}\b/g, 'REPLACE_WITH_AIRTABLE_TOKEN'],
   [/\bghp_[A-Za-z0-9]{30,}\b/g, 'REPLACE_WITH_GITHUB_TOKEN'],
   [/Bearer\s+[A-Za-z0-9._~+\/=-]{12,}/g, 'Bearer REPLACE_WITH_TOKEN'],
-  [/\bapp[A-Za-z0-9]{14}\b/g, 'REPLACE_WITH_AIRTABLE_BASE_ID'],
+  [/\bapp(?!endAttribution\b)[A-Za-z0-9]{14}\b/g, 'REPLACE_WITH_AIRTABLE_BASE_ID'],
   [/\btbl[A-Za-z0-9]{14}\b/g, 'REPLACE_WITH_AIRTABLE_TABLE_ID'],
   [/\brec[A-Za-z0-9]{14}\b/g, 'REPLACE_WITH_AIRTABLE_RECORD_ID'],
   [/\bfld[A-Za-z0-9]{14}\b/g, 'REPLACE_WITH_AIRTABLE_FIELD_ID'],
@@ -56,6 +56,8 @@ const REPLACEMENTS = [
     /^(user|lead|agent|you|name|email)@example\.(com|org)$/i.test(m) || m.endsWith('@group.calendar.google.com')
       ? m
       : 'you@example.com'],
+  [/https?:\/\/calendly\.com\/[A-Za-z0-9_\/-]+/g, 'https://calendly.com/YOUR-LINK'],
+  [/("?(?:assistantId|phoneNumberId)"?\s*[:=]\s*"?)[0-9a-fA-F-]{20,}/g, (m, p) => p + 'REPLACE_WITH_VAPI_ID'],
   [/\bphone_number_id\b\s*[:=]\s*\d{10,}/g, 'phone_number_id: REPLACE_ME'],
 ];
 
@@ -83,6 +85,10 @@ function walk(value) {
       if (k === 'channelId' && v && typeof v === 'object' && !Array.isArray(v)) {
         o[k] = { ...v, mode: 'id', value: 'REPLACE_WITH_SLACK_CHANNEL_ID' };
         delete o[k].cachedResultName;
+        continue;
+      }
+      if ((k === 'assistantId' || k === 'phoneNumberId') && typeof v === 'string' && !v.startsWith('=')) {
+        o[k] = 'REPLACE_WITH_VAPI_ID';
         continue;
       }
       o[k] = walk(v);

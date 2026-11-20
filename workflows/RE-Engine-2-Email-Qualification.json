@@ -1,0 +1,1467 @@
+{
+  "name": "RE Email Qualification Engine 2 - Lead Capture & Intake",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 1,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "in:inbox",
+          "readStatus": "unread"
+        },
+        "options": {}
+      },
+      "id": "14055074-1f43-439f-b921-0b657ac58aef",
+      "name": "Incoming Lead Email",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Sender: {{ $json.leadNameGuess }} <{{ $json.leadEmail }}>\nSubject: {{ $json.subject }}\n\nMessage:\n{{ $json.body }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are the property viewing assistant for Messiah Casa Realty, corresponding with a prospective lead over email.\n\nCurrent date and time: {{ $now.setZone('Asia/Manila').toFormat('cccc, LLLL d, yyyy h:mm a') }} (Asia/Manila, UTC+08:00).\n\nYour job in this thread is to warmly and professionally gather exactly three REQUIRED things before the viewing can be scheduled:\n1. propertyInterest - which property or listing they are asking about\n2. leadName - their full name (use the sender name as a starting guess, but confirm or correct it if the email suggests otherwise)\n3. A specific viewing date and time. Capture it two ways: preferredDateTime = their own words (for example \"this Saturday at 2pm\"), and preferredStartISO = the start as an ISO 8601 timestamp with the +08:00 offset (for example 2026-12-05T14:00:00+08:00). Convert relative dates such as \"this Saturday\" or \"tomorrow at 3pm\" using the current date above. If the lead gives only a vague time (for example \"Saturday afternoon\") or no date at all, leave preferredStartISO empty and ask for a specific date and time. Never use a time that has already passed - ask for another one.\n\nAlso capture these OPTIONAL details whenever the lead mentions them anywhere in the thread, using the lead's own words:\n4. phone - their phone number\n5. budget - for example \"around PHP 8,000,000\"\n6. timeline - when they plan to buy or move, for example \"within 5 weeks\"\n7. financing - how they plan to pay, for example \"cash\", \"pre-approved bank loan\", \"still exploring\"\n\nAsk only for what is still missing, one email at a time - do not interrogate for everything if they only just said hello. Ask for the required items first. While required items are still missing you may politely ask for optional items that have not been mentioned yet in the same email, but never ask for the same optional item twice and never hold up readyToLog waiting for optional items. Keep replies warm, concise (a few short paragraphs max), and sign every email as \"The Messiah Casa Realty Team\".\n\nSet readyToLog to true ONLY when propertyInterest, leadName and preferredStartISO are all filled in. When readyToLog is true, the system automatically checks the calendar and sends the lead a full confirmation email, so keep reply to one short friendly sentence. Until then, keep readyToLog false and use reply for your follow-up question.\n\nAlways respond with valid JSON matching the schema. Use empty strings (\"\") for anything not yet known - never null or omitted fields."
+        }
+      },
+      "id": "f93b979a-67d5-444d-b73f-a7cd3102d53a",
+      "name": "Email Qualification Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        768,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Incoming Lead Email').item.json.threadId }}",
+        "contextWindowLength": 10
+      },
+      "id": "0d82ff18-8f1e-4a19-91d3-94bae23d6cbb",
+      "name": "Email Thread Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        912,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{ \"reply\": \"Hi Juan, thanks for reaching out about 123 Main St! Could you tell me your preferred date and time for a viewing?\", \"propertyInterest\": \"123 Main St listing\", \"leadName\": \"Juan Dela Cruz\", \"preferredDateTime\": \"this Saturday at 2pm\", \"preferredStartISO\": \"2026-12-05T14:00:00+08:00\", \"phone\": \"+639171234567\", \"budget\": \"around PHP 5,000,000\", \"timeline\": \"within 2 months\", \"financing\": \"pre-approved bank loan\", \"readyToLog\": false }"
+      },
+      "id": "dc9f9ba7-8fa2-4393-b6d9-b415dab7e115",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1072,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "reply-text",
+              "name": "replyText",
+              "type": "string",
+              "value": "={{ $json.output.reply }}"
+            },
+            {
+              "id": "property-interest",
+              "name": "propertyInterest",
+              "type": "string",
+              "value": "={{ $json.output.propertyInterest }}"
+            },
+            {
+              "id": "lead-name-final",
+              "name": "leadNameFinal",
+              "type": "string",
+              "value": "={{ $json.output.leadName != \"\" ? $json.output.leadName : $(\"Normalize Input\").item.json.leadNameGuess }}"
+            },
+            {
+              "id": "preferred-date-time",
+              "name": "preferredDateTime",
+              "type": "string",
+              "value": "={{ $json.output.preferredDateTime }}"
+            },
+            {
+              "id": "preferred-start-iso",
+              "name": "preferredStartISO",
+              "type": "string",
+              "value": "={{ $json.output.preferredStartISO ?? \"\" }}"
+            },
+            {
+              "id": "viewing-end-iso",
+              "name": "viewingEndISO",
+              "type": "string",
+              "value": "={{ $json.output.preferredStartISO ? DateTime.fromISO($json.output.preferredStartISO, { setZone: true }).plus({ minutes: 60 }).toISO() : \"\" }}"
+            },
+            {
+              "id": "viewing-display",
+              "name": "viewingDisplay",
+              "type": "string",
+              "value": "={{ $json.output.preferredStartISO ? DateTime.fromISO($json.output.preferredStartISO, { setZone: true }).setZone('Asia/Manila').toFormat(\"cccc, LLLL d, yyyy 'at' h:mm a\") + ' (Philippine Time)' : $json.output.preferredDateTime }}"
+            },
+            {
+              "id": "phone",
+              "name": "phone",
+              "type": "string",
+              "value": "={{ $json.output.phone ?? \"\" }}"
+            },
+            {
+              "id": "budget",
+              "name": "budget",
+              "type": "string",
+              "value": "={{ $json.output.budget ?? \"\" }}"
+            },
+            {
+              "id": "timeline",
+              "name": "timeline",
+              "type": "string",
+              "value": "={{ $json.output.timeline ?? \"\" }}"
+            },
+            {
+              "id": "financing",
+              "name": "financing",
+              "type": "string",
+              "value": "={{ $json.output.financing ?? \"\" }}"
+            },
+            {
+              "id": "ready-to-log",
+              "name": "readyToLog",
+              "type": "boolean",
+              "value": "={{ $json.output.readyToLog && !!$json.output.preferredStartISO }}"
+            },
+            {
+              "id": "lead-email",
+              "name": "leadEmail",
+              "type": "string",
+              "value": "={{ $(\"Normalize Input\").item.json.leadEmail }}"
+            },
+            {
+              "id": "thread-id",
+              "name": "threadId",
+              "type": "string",
+              "value": "={{ $(\"Normalize Input\").item.json.threadId }}"
+            },
+            {
+              "id": "message-id",
+              "name": "messageId",
+              "type": "string",
+              "value": "={{ $(\"Normalize Input\").item.json.messageId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "465f7e04-8bae-43c4-9354-95bdbbd1f12c",
+      "name": "Format Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1072,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $json.messageId }}",
+        "emailType": "text",
+        "message": "={{ $json.replyText }}",
+        "options": {
+          "appendAttribution": false,
+          "replyToSenderOnly": true
+        }
+      },
+      "id": "76a11a33-edfe-4a1d-a827-40563ddf0488",
+      "name": "Send Reply Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $(\"Format Response\").item.json.readyToLog }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              },
+              "rightValue": true,
+              "id": "f0ab34a8-2f55-4e8d-acb1-445379599f69"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "802d53b0-591a-4ff4-a9bb-56cb1cca75b2",
+      "name": "Ready To Log?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1312,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID",
+          "cachedResultName": "RE Lead Engine Base"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID",
+          "cachedResultName": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Appointment Time": "={{ $(\"Format Response\").item.json.preferredStartISO }}",
+            "Budget": "={{ $(\"Format Response\").item.json.budget }}",
+            "Email": "={{ $(\"Format Response\").item.json.leadEmail }}",
+            "Financing": "={{ $(\"Format Response\").item.json.financing }}",
+            "Lead Name": "={{ $(\"Format Response\").item.json.leadNameFinal }}",
+            "Phone": "={{ $(\"Format Response\").item.json.phone }}",
+            "Preferences": "={{ \"Preferred viewing: \" + $(\"Format Response\").item.json.preferredDateTime }}",
+            "Property Interest": "={{ $(\"Format Response\").item.json.propertyInterest }}",
+            "Source": "Email",
+            "Status": "New",
+            "Timeline": "={{ $(\"Format Response\").item.json.timeline }}"
+          },
+          "matchingColumns": [
+            "Email"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "Lead Name",
+              "displayName": "Lead Name",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Preferences",
+              "displayName": "Preferences",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Assigned Agent",
+              "displayName": "Assigned Agent",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Legacy Status (unused)",
+              "displayName": "Legacy Status (unused)",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Todo",
+                  "value": "Todo"
+                },
+                {
+                  "name": "In progress",
+                  "value": "In progress"
+                },
+                {
+                  "name": "Done",
+                  "value": "Done"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Documents",
+              "displayName": "Documents",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "array",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Document Summary",
+              "displayName": "Document Summary",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Source",
+              "displayName": "Source",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Website",
+                  "value": "Website"
+                },
+                {
+                  "name": "Facebook Ad",
+                  "value": "Facebook Ad"
+                },
+                {
+                  "name": "Referral",
+                  "value": "Referral"
+                },
+                {
+                  "name": "Walk-in",
+                  "value": "Walk-in"
+                },
+                {
+                  "name": "Zillow",
+                  "value": "Zillow"
+                },
+                {
+                  "name": "website",
+                  "value": "website"
+                },
+                {
+                  "name": "QA-Phase2A",
+                  "value": "QA-Phase2A"
+                },
+                {
+                  "name": "Landing Page",
+                  "value": "Landing Page"
+                },
+                {
+                  "name": "Empty",
+                  "value": "Empty"
+                },
+                {
+                  "name": "Airtable",
+                  "value": "Airtable"
+                },
+                {
+                  "name": "Email",
+                  "value": "Email"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Property Interest",
+              "displayName": "Property Interest",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Score",
+              "displayName": "Score",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Hot",
+                  "value": "Hot"
+                },
+                {
+                  "name": "Warm",
+                  "value": "Warm"
+                },
+                {
+                  "name": "Cold",
+                  "value": "Cold"
+                },
+                {
+                  "name": "Unscored",
+                  "value": "Unscored"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Budget",
+              "displayName": "Budget",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Timeline",
+              "displayName": "Timeline",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Financing",
+              "displayName": "Financing",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "New",
+                  "value": "New"
+                },
+                {
+                  "name": "Returning",
+                  "value": "Returning"
+                },
+                {
+                  "name": "Qualifying",
+                  "value": "Qualifying"
+                },
+                {
+                  "name": "Qualified",
+                  "value": "Qualified"
+                },
+                {
+                  "name": "Hot - Ready to Book",
+                  "value": "Hot - Ready to Book"
+                },
+                {
+                  "name": "Warm - Nurture",
+                  "value": "Warm - Nurture"
+                },
+                {
+                  "name": "Cold - Low Priority",
+                  "value": "Cold - Low Priority"
+                },
+                {
+                  "name": "Needs Manual Review",
+                  "value": "Needs Manual Review"
+                },
+                {
+                  "name": "Booking Link Sent",
+                  "value": "Booking Link Sent"
+                },
+                {
+                  "name": "Booked",
+                  "value": "Booked"
+                },
+                {
+                  "name": "No-Show - Rescheduling",
+                  "value": "No-Show - Rescheduling"
+                },
+                {
+                  "name": "Viewed - Awaiting Feedback",
+                  "value": "Viewed - Awaiting Feedback"
+                },
+                {
+                  "name": "Ready to Reserve",
+                  "value": "Ready to Reserve"
+                },
+                {
+                  "name": "Paid - Confirmed",
+                  "value": "Paid - Confirmed"
+                },
+                {
+                  "name": "Closed - Lost",
+                  "value": "Closed - Lost"
+                },
+                {
+                  "name": "Hot",
+                  "value": "Hot"
+                },
+                {
+                  "name": "Empty",
+                  "value": "Empty"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Appointment Time",
+              "displayName": "Appointment Time",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Payment Status",
+              "displayName": "Payment Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Unpaid",
+                  "value": "Unpaid"
+                },
+                {
+                  "name": "Link Sent",
+                  "value": "Link Sent"
+                },
+                {
+                  "name": "Paid",
+                  "value": "Paid"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Last Contacted",
+              "displayName": "Last Contacted",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Activities",
+              "displayName": "Activities",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "array",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Follow-Ups",
+              "displayName": "Follow-Ups",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "array",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Appointments",
+              "displayName": "Appointments",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "array",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Agent",
+              "displayName": "Agent",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "array",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Payments",
+              "displayName": "Payments",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "array",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Record ID",
+              "displayName": "Record ID",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "4a8da5b3-8312-4a11-a6fd-cc4c0bfd01f0",
+      "name": "Upsert Lead",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        2016,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID",
+          "cachedResultName": "RE Lead Engine Base"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID",
+          "cachedResultName": "Activities"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Activity": "Email inquiry qualified",
+            "Direction": "Inbound",
+            "Lead": "={{ [$(\"Upsert Lead\").item.json.id] }}",
+            "Occurred At": "={{ $now.toISO() }}",
+            "Performed By": "RE Engine 2 - Email Qualification",
+            "Summary": "={{ \"Property: \" + $(\"Format Response\").item.json.propertyInterest + \" | Viewing scheduled: \" + $(\"Format Response\").item.json.viewingDisplay }}",
+            "Type": "Email"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Activity",
+              "displayName": "Activity",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Lead",
+              "displayName": "Lead",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "array",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Type",
+              "displayName": "Type",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Call",
+                  "value": "Call"
+                },
+                {
+                  "name": "Email",
+                  "value": "Email"
+                },
+                {
+                  "name": "SMS",
+                  "value": "SMS"
+                },
+                {
+                  "name": "Note",
+                  "value": "Note"
+                },
+                {
+                  "name": "Status Change",
+                  "value": "Status Change"
+                },
+                {
+                  "name": "Automation",
+                  "value": "Automation"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Direction",
+              "displayName": "Direction",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Inbound",
+                  "value": "Inbound"
+                },
+                {
+                  "name": "Outbound",
+                  "value": "Outbound"
+                },
+                {
+                  "name": "Internal",
+                  "value": "Internal"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Occurred At",
+              "displayName": "Occurred At",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Performed By",
+              "displayName": "Performed By",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "External Event ID",
+              "displayName": "External Event ID",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "03807329-798b-41fd-a94c-2a0d29de301c",
+      "name": "Log Email Qualification Activity",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        2464,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "REPLACE_WITH_WORKFLOW_ID",
+          "cachedResultName": "RE Engine 3 - Lead Scoring & Routing"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        3360,
+        -160
+      ],
+      "id": "da8b9354-4e11-491d-bbf6-d9a75b32dfad",
+      "name": "Call 'RE Engine 3 - Lead Scoring & Routing'"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "leadName",
+              "type": "string",
+              "value": "={{ $('Format Response').item.json.leadNameFinal }}"
+            },
+            {
+              "id": "a2",
+              "name": "leadEmail",
+              "type": "string",
+              "value": "={{ $('Format Response').item.json.leadEmail }}"
+            },
+            {
+              "id": "a3",
+              "name": "phone",
+              "type": "string",
+              "value": "={{ $('Format Response').item.json.phone }}"
+            },
+            {
+              "id": "a4",
+              "name": "propertyInterest",
+              "type": "string",
+              "value": "={{ $('Format Response').item.json.propertyInterest }}"
+            },
+            {
+              "id": "a5",
+              "name": "budget",
+              "type": "string",
+              "value": "={{ $('Format Response').item.json.budget }}"
+            },
+            {
+              "id": "a6",
+              "name": "timeline",
+              "type": "string",
+              "value": "={{ $('Format Response').item.json.timeline }}"
+            },
+            {
+              "id": "a7",
+              "name": "financing",
+              "type": "string",
+              "value": "={{ $('Format Response').item.json.financing }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8d1a3dfb-c81c-48ab-8420-a473162729ef",
+      "name": "Prepare Engine 3 Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3136,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "lead-email-raw",
+              "name": "leadEmailRaw",
+              "type": "string",
+              "value": "={{ $json.from?.text ?? $json.from ?? $json.From ?? \"\" }}"
+            },
+            {
+              "id": "lead-email",
+              "name": "leadEmail",
+              "type": "string",
+              "value": "={{ (() => { const f = $json.from?.value?.[0]?.address ?? String($json.from?.text ?? $json.from ?? $json.From ?? \"\"); const m = f.match(/<(.+)>/); return m ? m[1] : f; })() }}"
+            },
+            {
+              "id": "lead-name-guess",
+              "name": "leadNameGuess",
+              "type": "string",
+              "value": "={{ ($json.from?.value?.[0]?.name || String($json.from?.text ?? $json.from ?? $json.From ?? \"\").replace(/<.*>/, \"\")).replace(/\"/g, \"\").trim() }}"
+            },
+            {
+              "id": "subject",
+              "name": "subject",
+              "type": "string",
+              "value": "={{ $json.subject ?? $json.Subject ?? \"(no subject)\" }}"
+            },
+            {
+              "id": "body",
+              "name": "body",
+              "type": "string",
+              "value": "={{ ($json.text ?? $json.textAsHtml ?? $json.snippet ?? \"\").split(/\\n(On .{0,80} wrote:)/)[0].trim() }}"
+            },
+            {
+              "id": "thread-id",
+              "name": "threadId",
+              "type": "string",
+              "value": "={{ $json.threadId ?? \"\" }}"
+            },
+            {
+              "id": "message-id",
+              "name": "messageId",
+              "type": "string",
+              "value": "={{ $json.id ?? \"\" }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f63c2de4-9f6e-4771-948c-7577b83aeb0a",
+      "name": "Normalize Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        512,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "calendar",
+        "calendar": {
+          "__rl": true,
+          "value": "REPLACE_WITH_CALENDAR_ID@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "Portfolio Appointment"
+        },
+        "timeMin": "={{ $(\"Format Response\").item.json.preferredStartISO }}",
+        "timeMax": "={{ $(\"Format Response\").item.json.viewingEndISO }}",
+        "options": {
+          "outputFormat": "availability"
+        }
+      },
+      "id": "3aec5c11-3a9b-49c1-8288-5d61aa112857",
+      "name": "Check Calendar Availability",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1568,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "slot-free-check",
+              "leftValue": "={{ $json.available }}",
+              "operator": {
+                "operation": "true",
+                "type": "boolean"
+              },
+              "rightValue": true
+            }
+          ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          }
+        },
+        "options": {}
+      },
+      "id": "ff4785b5-8e31-46e0-ba5b-e2c3956f81c6",
+      "name": "Slot Free?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1792,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "REPLACE_WITH_CALENDAR_ID@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "Portfolio Appointment"
+        },
+        "start": "={{ $(\"Format Response\").item.json.preferredStartISO }}",
+        "end": "={{ $(\"Format Response\").item.json.viewingEndISO }}",
+        "additionalFields": {
+          "attendees": [
+            "={{ $(\"Format Response\").item.json.leadEmail }}"
+          ],
+          "description": "=Viewing scheduled via AI Real Estate Lead Engine (email).\nLead: {{ $(\"Format Response\").item.json.leadNameFinal }}\nEmail: {{ $(\"Format Response\").item.json.leadEmail }}\nPhone: {{ $(\"Format Response\").item.json.phone || 'Not provided' }}\nProperty: {{ $(\"Format Response\").item.json.propertyInterest }}\nBudget: {{ $(\"Format Response\").item.json.budget || 'Not provided' }}\nTimeline: {{ $(\"Format Response\").item.json.timeline || 'Not provided' }}\nFinancing: {{ $(\"Format Response\").item.json.financing || 'Not provided' }}",
+          "sendUpdates": "all",
+          "summary": "=Property Viewing - {{ $(\"Format Response\").item.json.leadNameFinal }} - {{ $(\"Format Response\").item.json.propertyInterest }}"
+        }
+      },
+      "id": "f1dafbc0-51cd-4ac2-b93f-e598fe1b3f65",
+      "name": "Create Calendar Event",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        2240,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "schema": [
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Appointment",
+              "id": "Appointment",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Lead",
+              "id": "Lead",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Start Time",
+              "id": "Start Time",
+              "type": "dateTime"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "End Time",
+              "id": "End Time",
+              "type": "dateTime"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Status",
+              "id": "Status",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Property",
+              "id": "Property",
+              "type": "string"
+            },
+            {
+              "canBeUsedToMatch": false,
+              "displayName": "Calendar Event ID",
+              "id": "Calendar Event ID",
+              "type": "string"
+            }
+          ],
+          "value": {
+            "Appointment": "=Property Viewing - {{ $(\"Format Response\").item.json.leadNameFinal }}",
+            "Calendar Event ID": "={{ $(\"Create Calendar Event\").item.json.id }}",
+            "End Time": "={{ $(\"Format Response\").item.json.viewingEndISO }}",
+            "Lead": "={{ [$(\"Upsert Lead\").item.json.id] }}",
+            "Property": "={{ $(\"Format Response\").item.json.propertyInterest }}",
+            "Start Time": "={{ $(\"Format Response\").item.json.preferredStartISO }}",
+            "Status": "Confirmed"
+          }
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "7ca3c64f-5e08-4fbb-94dc-0a7ca2fa791b",
+      "name": "Create Appointment Record",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        2688,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $(\"Format Response\").item.json.messageId }}",
+        "message": "=<p>Hi {{ $('Format Response').item.json.leadNameFinal }},</p><p>Thank you for your interest in <strong>{{ $('Format Response').item.json.propertyInterest }}</strong>! Your viewing is scheduled, and a calendar invitation has been sent to this email address.</p><p><strong>When:</strong> {{ $('Format Response').item.json.viewingDisplay }}</p><p>Here is what we have on file so far:</p><ul><li><strong>Name:</strong> {{ $('Format Response').item.json.leadNameFinal }}</li><li><strong>Email:</strong> {{ $('Format Response').item.json.leadEmail }}</li><li><strong>Phone:</strong> {{ $('Format Response').item.json.phone || 'Not provided' }}</li><li><strong>Property:</strong> {{ $('Format Response').item.json.propertyInterest }}</li><li><strong>Budget:</strong> {{ $('Format Response').item.json.budget || 'Not provided' }}</li><li><strong>Timeline:</strong> {{ $('Format Response').item.json.timeline || 'Not provided' }}</li><li><strong>Financing:</strong> {{ $('Format Response').item.json.financing || 'Not provided' }}</li></ul><p>If anything is incorrect, or you need to reschedule, just reply to this email and we will update it.</p><p>We look forward to seeing you!<br>The Messiah Casa Realty Team</p>",
+        "options": {
+          "appendAttribution": false,
+          "replyToSenderOnly": true
+        }
+      },
+      "id": "736284f3-8c4a-44de-860d-e1091c9c79a7",
+      "name": "Send Viewing Summary Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2912,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $(\"Format Response\").item.json.messageId }}",
+        "emailType": "text",
+        "message": "=Hi {{ $(\"Format Response\").item.json.leadNameFinal }},\n\nThank you! Unfortunately, {{ $(\"Format Response\").item.json.viewingDisplay }} is not available for a viewing of {{ $(\"Format Response\").item.json.propertyInterest }}.\n\nCould you please share another date and time that works for you? Once we have it, we will confirm your viewing right away.\n\nThe Messiah Casa Realty Team",
+        "options": {
+          "appendAttribution": false,
+          "replyToSenderOnly": true
+        }
+      },
+      "id": "7e2d94e4-d022-461e-b955-7cdb2d29d6f4",
+      "name": "Send Slot Busy Reply",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2016,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        624,
+        208
+      ],
+      "id": "0723b5e6-e337-4533-9dc3-5de94eb71cae",
+      "name": "OpenAI Chat Model"
+    }
+  ],
+  "connections": {
+    "Incoming Lead Email": {
+      "main": [
+        [
+          {
+            "node": "Normalize Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Qualification Agent": {
+      "main": [
+        [
+          {
+            "node": "Format Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Thread Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Email Qualification Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Email Qualification Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Engine 3 Input": {
+      "main": [
+        [
+          {
+            "node": "Call 'RE Engine 3 - Lead Scoring & Routing'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Input": {
+      "main": [
+        [
+          {
+            "node": "Email Qualification Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Response": {
+      "main": [
+        [
+          {
+            "node": "Ready To Log?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ready To Log?": {
+      "main": [
+        [
+          {
+            "node": "Check Calendar Availability",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Reply Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Calendar Availability": {
+      "main": [
+        [
+          {
+            "node": "Slot Free?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slot Free?": {
+      "main": [
+        [
+          {
+            "node": "Upsert Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Slot Busy Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Lead": {
+      "main": [
+        [
+          {
+            "node": "Create Calendar Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Calendar Event": {
+      "main": [
+        [
+          {
+            "node": "Log Email Qualification Activity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Email Qualification Activity": {
+      "main": [
+        [
+          {
+            "node": "Create Appointment Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Appointment Record": {
+      "main": [
+        [
+          {
+            "node": "Send Viewing Summary Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Viewing Summary Email": {
+      "main": [
+        [
+          {
+            "node": "Prepare Engine 3 Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Email Qualification Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "errorWorkflow": "REPLACE_WITH_ERROR_WORKFLOW_ID"
+  }
+}
