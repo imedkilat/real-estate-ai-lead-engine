@@ -260,7 +260,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -317,7 +317,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -374,7 +374,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -431,7 +431,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -488,7 +488,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "filterByFormula": "={{ \"{Email}='\" + $(\"Receive Qualification Result\").item.json.leadEmail + \"'\" }}",
         "returnAll": false,
@@ -544,7 +544,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_ACTIVITIES"
         },
         "filterByFormula": "={{ \"{External Event ID}='\" + $json.routingExternalEventId + \"'\" }}",
         "returnAll": false,
@@ -605,7 +605,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_AGENTS"
         },
         "filterByFormula": "={{ \"{Active}=1\" }}",
         "options": {}
@@ -709,7 +709,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -760,7 +760,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_FOLLOW_UPS"
         },
         "filterByFormula": "={{ \"AND({Follow-Up}='Assign agent manually', {Status}='Pending')\" }}",
         "options": {}
@@ -851,7 +851,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_FOLLOW_UPS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -933,7 +933,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_ACTIVITIES"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -1015,7 +1015,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_FOLLOW_UPS"
         },
         "filterByFormula": "={{ \"AND({Follow-Up}='Booking automation failed - manual follow-up needed', {Status}='Pending')\" }}",
         "options": {}
@@ -1106,7 +1106,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_FOLLOW_UPS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -1195,7 +1195,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_FOLLOW_UPS"
         },
         "filterByFormula": "={{ \"AND({Follow-Up}='Nurture warm lead', {Status}='Pending')\" }}",
         "options": {}
@@ -1286,7 +1286,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_FOLLOW_UPS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -1375,7 +1375,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_ACTIVITIES"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -1457,7 +1457,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_ACTIVITIES"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -1539,7 +1539,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_FOLLOW_UPS"
         },
         "filterByFormula": "={{ \"AND({Follow-Up}='Review lead qualification', {Status}='Pending')\" }}",
         "options": {}
@@ -1630,7 +1630,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_FOLLOW_UPS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -1712,7 +1712,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_ACTIVITIES"
         },
         "columns": {
           "mappingMode": "defineBelow",

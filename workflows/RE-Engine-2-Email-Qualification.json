@@ -246,7 +246,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS",
           "cachedResultName": "Leads"
         },
         "columns": {
@@ -733,7 +733,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_ACTIVITIES",
           "cachedResultName": "Activities"
         },
         "columns": {
@@ -1135,7 +1135,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_APPOINTMENTS"
         },
         "columns": {
           "mappingMode": "defineBelow",

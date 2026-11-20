@@ -376,7 +376,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "filterByFormula": "={{ \"{Email} = '\" + $json[\"Lead Email\"] + \"'\" }}",
         "returnAll": false,
@@ -403,7 +403,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -469,7 +469,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "filterByFormula": "={{ \"{Email} = '\" + $(\"Extract Feedback\").item.json.leadEmail + \"'\" }}",
         "returnAll": false,
@@ -496,7 +496,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -562,7 +562,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -628,7 +628,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -694,7 +694,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -760,7 +760,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_APPOINTMENTS"
         },
         "filterByFormula": "={{ \"{Status}='Confirmed'\" }}",
         "options": {},
@@ -825,7 +825,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_APPOINTMENTS"
         },
         "id": "={{ $(\"Extract Feedback\").item.json.appointmentId }}",
         "options": {}
@@ -883,7 +883,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_APPOINTMENTS"
         },
         "filterByFormula": "={{ \"{Calendar Event ID}='\" + $(\"Extract Feedback\").item.json.calendarEventId + \"'\" }}",
         "returnAll": false,
@@ -911,7 +911,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_APPOINTMENTS"
         },
         "filterByFormula": "={{ \"{Status}='Confirmed'\" }}",
         "options": {},
@@ -977,7 +977,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_APPOINTMENTS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -1074,7 +1074,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_ACTIVITIES"
         },
         "filterByFormula": "={{ \"{External Event ID}='\" + $(\"Extract Feedback\").item.json.callId + \"'\" }}",
         "returnAll": false,
@@ -1134,7 +1134,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_ACTIVITIES"
         },
         "filterByFormula": "={{ \"AND({Activity}='Post-viewing feedback', {Summary}='\" + ($(\"Extract Feedback\").item.json.feedbackSummary + ($(\"Extract Feedback\").item.json.concerns ? \" Concerns: \" + $(\"Extract Feedback\").item.json.concerns : \"\")) + \"')\" }}",
         "options": {}
@@ -1192,7 +1192,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_ACTIVITIES"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -1281,7 +1281,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_FOLLOW_UPS"
         },
         "filterByFormula": "={{ \"AND({Reason}='post-viewing concerns / still deciding', {Status}='Pending')\" }}",
         "options": {}
@@ -1339,7 +1339,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_FOLLOW_UPS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -1421,7 +1421,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_FOLLOW_UPS"
         },
         "filterByFormula": "={{ \"AND({Reason}='AI could not confidently interpret post-viewing feedback', {Status}='Pending')\" }}",
         "options": {}
@@ -1479,7 +1479,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_FOLLOW_UPS"
         },
         "columns": {
           "mappingMode": "defineBelow",

@@ -46,7 +46,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -521,7 +521,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -1007,10 +1007,10 @@
         },
         "table": {
           "__rl": true,
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID",
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS",
           "mode": "list",
           "cachedResultName": "Leads",
-          "cachedResultUrl": "https://airtable.com/REPLACE_WITH_AIRTABLE_BASE_ID/REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "cachedResultUrl": "https://airtable.com/REPLACE_WITH_AIRTABLE_BASE_ID/REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "id": "={{ \n  $json.text?.match(/\\brec[A-Za-z0-9]{14}\\b/)?.[0] ?? $json.blocks?.[1]?.elements?.[0]?.elements?.[0].text?.match(/\\brec[A-Za-z0-9]{14}\\b/)?.[0] ?? '' \n}}",
         "options": {}

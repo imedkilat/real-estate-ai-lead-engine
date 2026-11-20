@@ -62,7 +62,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "options": {}
       },

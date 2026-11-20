@@ -189,7 +189,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_APPOINTMENTS"
         },
         "filterByFormula": "AND({Status}='Confirmed', IS_BEFORE({End Time}, DATEADD(NOW(), -30, 'minutes')))",
         "options": {}
@@ -214,7 +214,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -281,7 +281,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "filterByFormula": "{Status}='Warm - Nurture'",
         "options": {}
@@ -306,7 +306,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -362,7 +362,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_APPOINTMENTS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -412,7 +412,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "id": "={{ $(\"Mark Appointment No-Show\").item.json.fields.Lead[0] }}",
         "options": {}
@@ -437,7 +437,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -495,7 +495,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_ACTIVITIES"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -577,7 +577,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_FOLLOW_UPS"
         },
         "columns": {
           "mappingMode": "defineBelow",

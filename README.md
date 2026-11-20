@@ -65,19 +65,12 @@ Lead emails the agency
 3. **Import the workflows.** In n8n: *Workflows → Import from file*, in this order so cross-links are easy to fix:
    `Engine 8 → Engine 5 → Engine 4 → Engine 3 → Engine 7 → Engine 2` (then 1 and 6 if you want them). Engines call each other (2 → 3 → 4, 7 → 5, 1 → 3), so the ones being called must exist first. The files are in [`workflows/`](workflows/).
 4. **Add your credentials.** Open each node with a red credential warning and pick yours. The full list is in [`docs/credentials-required.md`](docs/credentials-required.md).
-5. **Replace the placeholders** (search each workflow for `REPLACE_`):
-   | Placeholder | Where to get it |
-   |---|---|
-   | `REPLACE_WITH_AIRTABLE_BASE_ID` / `_TABLE_ID` | Airtable base and table you created |
-   | `REPLACE_WITH_CALENDAR_ID@group.calendar.google.com` | Google Calendar → Settings → *Integrate calendar* |
-   | `REPLACE_WITH_SLACK_CHANNEL_ID` | Slack channel → *View details* |
-   | `REPLACE_WITH_STRIPE_PRICE_ID` | Your Stripe **test** Price (the deposit amount) |
-   | `https://YOUR-N8N-HOST` | Your n8n public URL (used in the feedback-email buttons) |
-   | `REPLACE_WITH_WORKFLOW_ID` | The *Execute Workflow* nodes: re-select the target workflow |
-   | `https://calendly.com/YOUR-LINK` | Your own Calendly booking link (Engine 4) |
-   | `REPLACE_WITH_VAPI_ID` | Only in Engine 6's parked phone-call node. Ignore unless you add Vapi |
-   | `REPLACE_WITH_ERROR_WORKFLOW_ID` | Workflow *Settings → Error workflow* → pick Engine 8 |
-6. **Publish** Engines 8, 3, 5, 7 and 2 (Engine 2 polls Gmail every minute).
+5. **Replace the placeholders.** The workflows ship with `REPLACE_...` markers instead of real ids. Open the files in [`workflows/`](workflows/) in a text editor and use **Find & Replace across files** (VS Code: `Ctrl+Shift+H`) **before importing**. [`docs/placeholders.md`](docs/placeholders.md) lists every placeholder, how often it appears and what to put there. The main ones:
+   - **1 Airtable base id** (appears ~70 times, one replace fixes all) and **one id per table**. Table placeholders are named after the table (`..._LEADS`, `..._ACTIVITIES`, `..._APPOINTMENTS`, `..._FOLLOW_UPS`, `..._AGENTS`)
+   - your Google Calendar id, Slack channel id, Stripe **test** Price id
+   - `https://YOUR-N8N-HOST` (your public n8n URL, used by the feedback-email buttons) and `https://calendly.com/YOUR-LINK`
+   - `REPLACE_WITH_WORKFLOW_ID` and `REPLACE_WITH_ERROR_WORKFLOW_ID`: leave them. After import, re-select the target in each *Execute Workflow* node and set *Settings → Error workflow* to Engine 8
+6. **Publish** Engines 8, 3, 4, 5, 7 and 2 (Engine 2 polls Gmail every minute).
 7. **Test it.** Email the connected inbox from another address: *"Hi, I'd like to see the condo on Saturday at 2pm"*, and follow the AI's replies.
 
 ## Try the full journey

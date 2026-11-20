@@ -160,10 +160,18 @@ function cleanWorkflow(wf) {
 }
 
 mkdirSync(outDir, { recursive: true });
-const files = readdirSync(rawDir).filter((f) => f.endsWith('.json'));
+const files = readdirSync(rawDir).filter((f) => f.endsWith('.json') && f !== 'table-names.json');
 if (!files.length) {
   console.error('workflows/raw/ has no .json files. Export your workflows from n8n first.');
   process.exit(1);
+}
+
+// Optional: workflows/raw/table-names.json  { "tblXXXXXXXXXXXXXX": "Appointments", ... }
+// n8n only stores a table's name on some nodes. This file (git-ignored, lives in raw/) names the rest
+// WITHOUT putting real ids in the repo.
+const namesFile = join(rawDir, 'table-names.json');
+if (existsSync(namesFile)) {
+  for (const [id, name] of Object.entries(JSON.parse(readFileSync(namesFile, 'utf8')))) tableNames.set(id, name);
 }
 
 // Pass 1: learn which table id is which table, across ALL exports.

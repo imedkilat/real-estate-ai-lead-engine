@@ -22,3 +22,13 @@ RE-Engine-6-No-Show-Nurture.json
 RE-Engine-7-Post-Viewing-Feedback.json
 RE-Engine-8-Ops-Monitoring.json
 ```
+
+## Optional: name unnamed Airtable tables
+
+n8n stores a table's name on only some nodes. To get readable placeholders for the rest, create `workflows/raw/table-names.json` (git-ignored, so your real ids stay private):
+
+```json
+{ "tblYourTableId1": "Appointments", "tblYourTableId2": "Follow-Ups" }
+```
+
+The sanitizer then writes `REPLACE_WITH_AIRTABLE_TABLE_ID_APPOINTMENTS` and so on.

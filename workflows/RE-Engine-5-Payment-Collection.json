@@ -227,7 +227,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -293,7 +293,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -369,7 +369,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "filterByFormula": "={{ \"{Email} = '\" + $(\"Receive Booking Confirmed\").item.json.leadEmail + \"'\" }}",
         "returnAll": false,

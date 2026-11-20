@@ -271,7 +271,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -337,7 +337,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "filterByFormula": "={{ \"{Email} = '\" + $(\"Extract Booking Details\").item.json.leadEmail + \"'\" }}",
         "returnAll": false,
@@ -365,7 +365,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -441,7 +441,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "filterByFormula": "={{ \"{Email} = '\" + $(\"Receive Hot Lead\").item.json.leadEmail + \"'\" }}",
         "returnAll": false,
@@ -468,7 +468,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_ACTIVITIES"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -582,7 +582,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_APPOINTMENTS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -674,7 +674,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_ACTIVITIES"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -763,7 +763,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_APPOINTMENTS"
         },
         "filterByFormula": "={{ \"AND({Property}='\" + $(\"Lookup Lead Record\").item.json.fields['Property Interest'] + \"', IS_SAME({Start Time}, DATETIME_PARSE('\" + $(\"Extract Booking Details\").item.json.appointmentStart + \"'), 'minute'))\" }}",
         "returnAll": false,
@@ -823,7 +823,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_APPOINTMENTS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -916,7 +916,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_APPOINTMENTS"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -998,7 +998,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_APPOINTMENTS"
         },
         "filterByFormula": "={{ \"{External Booking ID}='\" + $(\"Extract Booking Details\").item.json.externalBookingId + \"'\" }}",
         "returnAll": false,
@@ -1232,7 +1232,7 @@
         "table": {
           "__rl": true,
           "mode": "id",
-          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID"
+          "value": "REPLACE_WITH_AIRTABLE_TABLE_ID_LEADS"
         },
         "filterByFormula": "={{ \"{Email} = '\" + $(\"Receive Hot Lead\").item.json.leadEmail + \"'\" }}",
         "returnAll": false,
