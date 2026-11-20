@@ -19,7 +19,10 @@ Lead emails the agency
    Calendar invite + confirmation email + CRM record
         │
         ▼
-[Engine 3] Score (Hot / Warm / Cold), route to an available agent
+[Engine 3] AI scores the lead (Hot / Warm / Cold / Manual Review),
+        │   assigns an agent with free capacity, or creates a follow-up
+        ▼
+[Engine 4] Hot lead already has a viewing booked? → skips the booking-link email
         │
         ▼   ...viewing happens...
 [Engine 7] Agent marks viewing complete → lead gets 3 one-click buttons
@@ -32,10 +35,10 @@ Lead emails the agency
 
 | Workflow | Job |
 |---|---|
-| **RE Form Engine 1 – Lead Capture & Intake** | Optional intake paths (form / webhook / landing page). Disabled by default |
+| **RE Engine 1 – Lead Capture & Intake** | Optional manual intake: a Slack message with a record ID triggers an Airtable lookup/update/insert, then hands the lead to Engine 3. Disabled by default |
 | **RE Email Qualification Engine 2** | AI email conversation, calendar booking, confirmation, CRM write |
-| **RE Engine 3 – Lead Scoring & Routing** | Scores leads, routes to agents with capacity, creates follow-ups |
-| **RE Engine 4 – Appointment Booking** | Booking-link email + Calendly/webhook booking, Google Calendar blocking and appointment records for leads that arrive without a time |
+| **RE Engine 3 – Lead Scoring & Routing** | AI (Gemini) scores the lead, assigns an agent with free capacity, creates follow-ups when none is free, and hands Hot leads to Engine 4 |
+| **RE Engine 4 – Appointment Booking** | Receives Hot leads and sends a booking-link email, **unless the lead already has an upcoming appointment** (e.g. booked by Engine 2). Also handles Calendly and webhook bookings, Google Calendar blocking and appointment records |
 | **RE Engine 5 – Payment Collection** | Stripe holding-deposit link, payment webhook, duplicate guard |
 | **RE Engine 6 – No-Show & Nurture** | Detects no-shows and emails warm leads. Disabled by default. Contains one parked, optional Vapi phone-call node that is not needed |
 | **RE Engine 7 – Post-Viewing Feedback** | Three-button feedback email, routes to reserve / nurture / closed |
@@ -60,7 +63,7 @@ Lead emails the agency
 1. **Clone** this repo.
 2. **Create the Airtable base** from [`docs/airtable-schema.md`](docs/airtable-schema.md).
 3. **Import the workflows.** In n8n: *Workflows → Import from file*, in this order so cross-links are easy to fix:
-   `Engine 8 → Engine 3 → Engine 5 → Engine 4 → Engine 7 → Engine 2` (then 1 and 6 if you want them). The files are in [`workflows/`](workflows/).
+   `Engine 8 → Engine 5 → Engine 4 → Engine 3 → Engine 7 → Engine 2` (then 1 and 6 if you want them). Engines call each other (2 → 3 → 4, 7 → 5, 1 → 3), so the ones being called must exist first. The files are in [`workflows/`](workflows/).
 4. **Add your credentials.** Open each node with a red credential warning and pick yours. The full list is in [`docs/credentials-required.md`](docs/credentials-required.md).
 5. **Replace the placeholders** (search each workflow for `REPLACE_`):
    | Placeholder | Where to get it |
@@ -124,6 +127,8 @@ Every outbound step is idempotent where it matters (payment links, follow-up tas
 - Test data and the sample agency name in the AI prompt (*Messiah Casa Realty*) should be replaced with your own.
 - Locations in the test leads were scoped to the Philippines (Asia/Manila time zone). Change the time zone in the AI prompt and workflow settings for your region.
 - Engines 1 and 6 are included but disabled by default. Engine 6 also still contains a parked Vapi phone-call step from the earlier voice version; leave it disabled.
+- Engine 4 contains a payment hand-off node that is **disabled on purpose**: the deposit is requested after the viewing (Engine 7 → Engine 5), not at booking.
+- Engine 5's Stripe trigger registers its webhook when you publish the workflow (use Stripe test mode).
 - Imported workflows arrive **inactive**. Publish them yourself once credentials and placeholders are set.
 
 ## License
