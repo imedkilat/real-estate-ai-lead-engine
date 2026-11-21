@@ -20,3 +20,7 @@ node_modules/
 .DS_Store
 Thumbs.db
 *.log
+
+# Raw n8n exports downloaded with spaces in the name (contain real ids) - never commit
+workflows/RE Engine *.json
+workflows/*.raw.json
