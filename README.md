@@ -4,6 +4,10 @@ An end-to-end automation for real estate agencies: a lead emails in, an AI assis
 
 > **Portfolio / demo project.** Everything here is sandbox-friendly. Use Stripe **test mode** and test leads.
 
+## Demo video
+
+**[▶ Watch the 5-minute walkthrough](https://drive.google.com/file/d/1eU3-4zuqM88NQtlDhlLZHfsvZRklWvDk/view)** — one lead's full journey: email in, AI reply, viewing booked, CRM scoring, post-viewing feedback, and a holding deposit paid in Stripe test mode.
+
 ## What it does
 
 ```
