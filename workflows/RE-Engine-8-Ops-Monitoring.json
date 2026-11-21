@@ -21,7 +21,9 @@
           "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
         },
         "text": "=🚨 *Workflow Failed: {{ $json.workflow.name }}*\nError: {{ $json.execution.error.message }}\nLast node: {{ $json.execution.lastNodeExecuted }}\nExecution: {{ $json.execution.url }}",
-        "otherOptions": {}
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
       },
       "id": "04831e46-155e-4727-93a8-a0c9a1fe4e2f",
       "name": "Alert: Workflow Error",
@@ -85,7 +87,9 @@
           "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
         },
         "text": "={{ $json.digest }}",
-        "otherOptions": {}
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
       },
       "id": "e052a39e-b820-48de-aab5-d25201866c96",
       "name": "Post Daily Digest",
@@ -96,6 +100,19 @@
         224
       ],
       "executeOnce": false
+    },
+    {
+      "parameters": {
+        "jsCode": "const leads = $input.all().map(i => i.json).filter(j => j.id);\nconst counts = {};\nfor (const l of leads) {\n  const s = l.fields?.Status || '(no status)';\n  counts[s] = (counts[s] || 0) + 1;\n}\nconst lines = Object.entries(counts)\n  .sort((a, b) => b[1] - a[1])\n  .map(([s, c]) => `${s}: ${c}`);\nconst date = new Date().toLocaleDateString('en-US', { timeZone: 'Asia/Manila', year: 'numeric', month: 'long', day: 'numeric' });\nconst digest = `📊 Daily RE Pipeline Digest - ${date}\\nTotal leads: ${leads.length}\\n` + (lines.join('\\n') || 'No leads yet.');\nreturn [{ json: { digest } }];"
+      },
+      "id": "70c892a7-013c-4355-baf3-7d01191f4c3a",
+      "name": "Build Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        224
+      ]
     },
     {
       "parameters": {
@@ -111,19 +128,6 @@
       "position": [
         -368,
         -80
-      ]
-    },
-    {
-      "parameters": {
-        "jsCode": "const leads = $input.all().map(i => i.json).filter(j => j.id);\nconst counts = {};\nfor (const l of leads) {\n  const s = l.fields?.Status || '(no status)';\n  counts[s] = (counts[s] || 0) + 1;\n}\nconst lines = Object.entries(counts)\n  .sort((a, b) => b[1] - a[1])\n  .map(([s, c]) => `${s}: ${c}`);\nconst date = new Date().toLocaleDateString('en-US', { timeZone: 'Asia/Manila', year: 'numeric', month: 'long', day: 'numeric' });\nconst digest = `📊 Daily RE Pipeline Digest - ${date}\\nTotal leads: ${leads.length}\\n` + (lines.join('\\n') || 'No leads yet.');\nreturn [{ json: { digest } }];"
-      },
-      "id": "70c892a7-013c-4355-baf3-7d01191f4c3a",
-      "name": "Build Digest",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        448,
-        224
       ]
     }
   ],

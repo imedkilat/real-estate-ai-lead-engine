@@ -36,14 +36,16 @@
           "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
         },
         "text": "=🏠 Viewing marked complete for *{{ $(\"Lookup Lead\").item.json.fields['Lead Name'] }}* - feedback email sent.",
-        "otherOptions": {}
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
       },
       "id": "a3d8bdbe-16ee-4ea8-9a97-f300c3723b59",
       "name": "Alert: Feedback Email Sent",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.7,
       "position": [
-        1360,
+        1680,
         224
       ]
     },
@@ -278,7 +280,9 @@
           "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
         },
         "text": "=🎉 *{{ $(\"Lookup Lead For Feedback\").item.json.fields['Lead Name'] }}* is ready to reserve after their viewing! Payment link is being sent.",
-        "otherOptions": {}
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
       },
       "id": "49c59d5e-8b2b-4a3a-bb8f-629d98532f7e",
       "name": "Alert: Ready to Reserve",
@@ -298,7 +302,9 @@
           "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
         },
         "text": "=🤔 *{{ $(\"Lookup Lead For Feedback\").item.json.fields['Lead Name'] }}* is still deciding after the viewing - moved back to nurture.",
-        "otherOptions": {}
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
       },
       "id": "1177735f-69e4-4be5-a200-9706a15476de",
       "name": "Alert: Still Deciding",
@@ -318,7 +324,9 @@
           "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
         },
         "text": "=❌ *{{ $(\"Lookup Lead For Feedback\").item.json.fields['Lead Name'] }}* is not moving forward after the viewing.",
-        "otherOptions": {}
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
       },
       "id": "28b299c1-fc85-42d3-871b-7c466f7dee47",
       "name": "Alert: Closed Lost",
@@ -338,7 +346,9 @@
           "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
         },
         "text": "=⚠️ Could not parse post-viewing feedback for *{{ $(\"Extract Feedback\").item.json.leadEmail }}* - please review manually.",
-        "otherOptions": {}
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
       },
       "id": "03f7e334-5d81-49e7-8af7-1a9e9fa7579c",
       "name": "Alert: Feedback Needs Review",
@@ -347,22 +357,6 @@
       "position": [
         5104,
         912
-      ]
-    },
-    {
-      "parameters": {
-        "content": "Setup:\n1. Share the \"Mark Viewing Complete\" form URL with agents so they can mark a viewing done right after it happens\n2. That sends the lead an email with 3 one-click buttons (Ready to reserve / Still deciding / Not interested)\n3. Each button hits this workflow's GET webhook: /webhook/post-viewing-feedback-webhook?interestLevel=...&leadEmail=...\n4. 'Ready to reserve' (Proceed) triggers RE Engine 5 (Payment Collection) and the deposit link is emailed\n5. No voice call / Vapi involved",
-        "height": 280,
-        "width": 668,
-        "color": 5
-      },
-      "id": "aeab6437-94b0-45b8-9412-ac74fc4efad8",
-      "name": "Sticky Note b680f09b",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        -976,
-        -304
       ]
     },
     {
@@ -778,7 +772,7 @@
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2.2,
       "position": [
-        608,
+        672,
         224
       ],
       "alwaysOutputData": true
@@ -1578,7 +1572,7 @@
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.3,
       "position": [
-        768,
+        1024,
         224
       ],
       "alwaysOutputData": true
@@ -1590,7 +1584,7 @@
       "type": "n8n-nodes-base.limit",
       "typeVersion": 1,
       "position": [
-        928,
+        1248,
         224
       ]
     },
@@ -1749,7 +1743,7 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        1136,
+        1456,
         224
       ]
     },
@@ -1775,6 +1769,22 @@
       "position": [
         224,
         704
+      ]
+    },
+    {
+      "parameters": {
+        "content": "Setup:\n1. Share the \"Mark Viewing Complete\" form URL with agents so they can mark a viewing done right after it happens\n2. That sends the lead an email with 3 one-click buttons (Ready to reserve / Still deciding / Not interested)\n3. Each button hits this workflow's GET webhook: /webhook/post-viewing-feedback-webhook?interestLevel=...&leadEmail=...\n4. 'Ready to reserve' (Proceed) triggers RE Engine 5 (Payment Collection) and the deposit link is emailed\n5. No voice call / Vapi involved",
+        "height": 280,
+        "width": 668,
+        "color": 5
+      },
+      "id": "aeab6437-94b0-45b8-9412-ac74fc4efad8",
+      "name": "Sticky Note b680f09b",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -976,
+        -304
       ]
     }
   ],

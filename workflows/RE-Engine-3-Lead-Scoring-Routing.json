@@ -105,8 +105,10 @@
           "mode": "id",
           "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
         },
-        "text": "=🔥 *HOT LEAD - Action Needed*\\n*Name:* {{ $(\"Receive Qualification Result\").item.json.leadName }}\\n*Phone:* {{ $(\"Receive Qualification Result\").item.json.phone }}\\n*Property:* {{ $(\"Receive Qualification Result\").item.json.propertyInterest }}\\n*Budget:* {{ $(\"Receive Qualification Result\").item.json.budget }}\\n*Timeline:* {{ $(\"Receive Qualification Result\").item.json.timeline }}\\n*Financing:* {{ $(\"Receive Qualification Result\").item.json.financing }}\\n*Summary:* {{ $(\"AI Qualify Lead\").item.json.output?.summary }}\\nBook a viewing ASAP.",
-        "otherOptions": {}
+        "text": "=🔥 *HOT LEAD - Action Needed*\n*Name:* {{ $(\"Receive Qualification Result\").item.json.leadName }}\n*Phone:* {{ $(\"Receive Qualification Result\").item.json.phone }}\n*Property:* {{ $(\"Receive Qualification Result\").item.json.propertyInterest }}\n*Budget:* {{ $(\"Receive Qualification Result\").item.json.budget }}\n*Timeline:* {{ $(\"Receive Qualification Result\").item.json.timeline }}\n*Financing:* {{ $(\"Receive Qualification Result\").item.json.financing }}\n*Summary:* {{ $(\"AI Qualify Lead\").item.json.output?.summary }}\nBook a viewing ASAP.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
       },
       "id": "4e08e46c-d3d1-4ba3-b40a-6ba300e8c74c",
       "name": "Alert: Hot Lead",
@@ -148,7 +150,9 @@
           "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
         },
         "text": "=❄️ *Cold Lead*\n*Name:* {{ $(\"Receive Qualification Result\").item.json.leadName }}\n*Low priority - logged for future follow-up.*",
-        "otherOptions": {}
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
       },
       "id": "c05f6c04-2104-4ac1-be61-b06434dfaf56",
       "name": "Alert: Cold Lead",
@@ -167,8 +171,10 @@
           "mode": "id",
           "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
         },
-        "text": "=⚠️ *Needs Manual Review*\\n*Name:* {{ $(\"Receive Qualification Result\").item.json.leadName }}\\nAI could not confidently score this lead - please review manually.\\n*Raw summary:* {{ $(\"AI Qualify Lead\").item.json.output?.summary }}",
-        "otherOptions": {}
+        "text": "=⚠️ *Needs Manual Review*\n*Name:* {{ $(\"Receive Qualification Result\").item.json.leadName }}\nAI could not confidently score this lead - please review manually.\n*Raw summary:* {{ $(\"AI Qualify Lead\").item.json.output?.summary }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
       },
       "id": "33dd29ad-4b6a-4340-b377-a070856f759d",
       "name": "Alert: Needs Manual Review",

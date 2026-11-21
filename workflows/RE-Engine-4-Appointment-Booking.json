@@ -78,7 +78,9 @@
           "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
         },
         "text": "=📅 Booking link sent to *{{ $(\"Receive Hot Lead\").item.json.leadName }}* for {{ $(\"Receive Hot Lead\").item.json.propertyInterest }}.",
-        "otherOptions": {}
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
       },
       "id": "fdebf16e-203c-4e73-9db4-8469498086c8",
       "name": "Alert: Booking Link Sent",
@@ -188,8 +190,10 @@
           "mode": "id",
           "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
         },
-        "text": "=✅ *Viewing Booked*\\n*Lead:* {{ $(\"Extract Booking Details\").item.json.leadName }}\\n*Email:* {{ $(\"Extract Booking Details\").item.json.leadEmail }}\\n*When:* {{ $(\"Extract Booking Details\").item.json.appointmentStart }}",
-        "otherOptions": {}
+        "text": "=✅ *Viewing Booked*\n*Lead:* {{ $(\"Extract Booking Details\").item.json.leadName }}\n*Email:* {{ $(\"Extract Booking Details\").item.json.leadEmail }}\n*When:* {{ $(\"Extract Booking Details\").item.json.appointmentStart }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
       },
       "id": "fc00484c-1980-41b0-be2b-380d4968ca34",
       "name": "Alert: Viewing Booked",
@@ -1217,9 +1221,10 @@
       "type": "n8n-nodes-base.calendlyTrigger",
       "typeVersion": 1,
       "position": [
-        0,
-        528
-      ]
+        -16,
+        1008
+      ],
+      "disabled": true
     },
     {
       "parameters": {

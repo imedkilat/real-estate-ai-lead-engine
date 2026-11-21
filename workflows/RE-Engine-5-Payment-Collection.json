@@ -22,7 +22,7 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.2,
       "position": [
-        0,
+        -80,
         0
       ]
     },
@@ -113,7 +113,9 @@
           "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
         },
         "text": "=💳 Holding deposit link sent to *{{ $(\"Receive Booking Confirmed\").item.json.leadName }}* ({{ $(\"Receive Booking Confirmed\").item.json.propertyInterest }}).",
-        "otherOptions": {}
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
       },
       "id": "03e428f0-dc75-4149-be47-d0290595aef8",
       "name": "Alert: Payment Link Sent",
@@ -189,7 +191,9 @@
           "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
         },
         "text": "=💰 *Holding Deposit Received*\n*Lead:* {{ $(\"Extract Payment Details\").item.json.leadEmail }}\n*Amount:* {{ ($(\"Extract Payment Details\").item.json.amountTotal / 100).toFixed(2) }} {{ $(\"Extract Payment Details\").item.json.currency.toUpperCase() }}\n*Property:* {{ $(\"Extract Payment Details\").item.json.propertyInterest }}",
-        "otherOptions": {}
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
       },
       "id": "9e6bf025-f8e8-4b8c-993a-d161a9b30cb9",
       "name": "Alert: Payment Received",
@@ -198,22 +202,6 @@
       "position": [
         672,
         224
-      ]
-    },
-    {
-      "parameters": {
-        "content": "Setup needed:\n1. Stripe credential connected (secret key) - sandbox/test mode is fine for demos\n2. Set the Price ID in the \"Deposit Config\" node (one place). It must exist in that same Stripe account and mode\n3. Stripe Trigger auto-registers the webhook when this workflow is published\n4. Called from RE Engine 7 when a lead taps 'I'd like to reserve' after their viewing (Execute Sub-workflow)\n5. Guard: skips if lead is already Paid, or a link was sent in the last 10 minutes. Reset Payment Status in Airtable when re-testing",
-        "height": 280,
-        "width": 428,
-        "color": 5
-      },
-      "id": "b82dca45-ee5b-4d48-af5b-c372b0f5e324",
-      "name": "Sticky Note 03574068",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        -480,
-        -208
       ]
     },
     {
@@ -454,6 +442,22 @@
         0
       ],
       "notes": "Edit stripePriceId to change the deposit amount/currency. Must be a Price in the same Stripe account and mode as the credential."
+    },
+    {
+      "parameters": {
+        "content": "Setup needed:\n1. Stripe credential connected (secret key) - sandbox/test mode is fine for demos\n2. Set the Price ID in the \"Deposit Config\" node (one place). It must exist in that same Stripe account and mode\n3. Stripe Trigger auto-registers the webhook when this workflow is published\n4. Called from RE Engine 7 when a lead taps 'I'd like to reserve' after their viewing (Execute Sub-workflow)\n5. Guard: skips if lead is already Paid, or a link was sent in the last 10 minutes. Reset Payment Status in Airtable when re-testing",
+        "height": 280,
+        "width": 428,
+        "color": 5
+      },
+      "id": "b82dca45-ee5b-4d48-af5b-c372b0f5e324",
+      "name": "Sticky Note 03574068",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -208
+      ]
     }
   ],
   "connections": {
